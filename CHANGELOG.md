@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- External tools (zero new dependencies, nothing bundled; see
+  `docs/EXTERNAL-TOOLS.md`): local **Magnitude** (`MAGNITUDE_MODEL`,
+  optional `MAGNITUDE_API_KEY`) and **Strata** (`STRATA_MODEL`,
+  optional `STRATA_API_KEY`) provider presets following the Ollama
+  opt-in pattern (generalised via a `local` flag); MCP fill presets
+  for self-hosted **Hindsight**, **MCP Toolbox**, **Freefall** and
+  **LangBot** (name + URL + safety note only — user still pastes their
+  own token and confirms every call with password + MFA); Sahbi's own
+  allowlist `sahbi-ui` visual-card renderer (`public/openui.js`,
+  OpenUI pattern only, `textContent`-only, https links, invalid blocks
+  fall back to code) wired into Chat/Coding prompts; **Orca** is
+  dev-only/docs and the wandb OpenUI app is rejected, with reasons in
+  the doc. New `tests/external-tools.test.js`; service-worker shell
+  bumped to v13.
+
 - Legal gaps (easy set): `OPERATOR_NAME`/`SUPPORT_CONTACT` env values
   are substituted (HTML-escaped, safe defaults, `SUPPORT_EMAIL`
   fallback) into the legal pages at serve time instead of showing raw
