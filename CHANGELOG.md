@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.0 - 2026-12-27
 
 - External tools (zero new dependencies, nothing bundled; see
   `docs/EXTERNAL-TOOLS.md`): local **Magnitude** (`MAGNITUDE_MODEL`,
