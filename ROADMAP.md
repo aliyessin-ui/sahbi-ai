@@ -19,7 +19,7 @@ would help you most.
   Settings drawer, 77 languages with automatic same-language replies,
   accounts with persistent storage. Everyone gets every feature; no
   paid-tier code in this edition.
-- **Since 0.3.0 (in the tree, see CHANGELOG "Unreleased")** — phone tools,
+- **Since 0.3.0 (shipped across 0.4.0–0.6.0, see CHANGELOG)** — phone tools,
   agent memory, sandboxed code runner, Design System, automation
   workflows and scheduled tasks (in-app inbox), Voice Studio, 27
   Engineering Skills workflows, stronger files (DOCX/XLSX/PDF extraction,
@@ -45,26 +45,54 @@ would help you most.
   shell/update fixes, RAG Arabic/storage/multi-tab fixes, dead-code
   cleanup. MCP SSE/pagination/confirmation binding re-verified with
   tests (issue #25).
+- **v0.6.0** — External tools, honestly scoped (see
+  `docs/EXTERNAL-TOOLS.md`): MCP fill presets for self-hosted
+  Hindsight, MCP Toolbox, Freefall and LangBot (you run the server,
+  paste your own token, confirm every call); local Magnitude and
+  Strata provider presets (need your own PC/GPU); Sahbi's own
+  allowlist `sahbi-ui` visual-card renderer instead of the wandb
+  OpenUI app (rejected: shared server keys, XSS advisory); Orca is
+  documented as a dev-only tool. Legal/producer protections: operator
+  settings substituted into legal pages, expanded Terms/Privacy
+  (minimum age, AI-output ownership, indemnity, DMCA, retention,
+  sub-processors, breach notice, private privacy channel), and
+  `NOTICE.md` reserving the Sahbi AI name/logo from the MIT code
+  licence. Zero new dependencies; nothing external is bundled.
+
+## Path to 1.0.0 (no promised dates)
+
+1.0.0 is a stability promise, not a feature count: a clean install
+works, updates do not lose data, and the core flows are proven on a
+real phone.
+
+> 1.0.0 ماشي عدد ميزات، هي وعد بالاستقرار: التثبيت من الصفر يخدم،
+> التحديثات ما تضيّعش البيانات، والخدمات الأساسية مجرّبة في تلفون
+> حقيقي. بلا وعود بتواريخ.
+
+- **0.7.0** — Real-phone end-to-end tests (browser-driven pass over
+  the phone UI; today coverage is unit/integration plus smoke, and
+  visual phone confirmation is manual), passkey enrollment confirmed
+  on a real device, and fixes from user feedback.
+- **0.8.0** — One big feature, chosen by feedback: embeddings for RAG
+  (semantic search; needs a model/key story that keeps documents
+  on-device and free), Web Push notifications (needs VAPID keys and
+  subscription storage; today notifications are local/opt-in only),
+  or streaming responses. Not all three at once.
+- **0.9.0** — Config/data freeze, tested backup/restore and
+  migrations, one-command install, final security review.
+- **1.0.0** — Criteria: clean install from zero works, updates do
+  not lose data, no known critical defects, complete docs.
 
 ## Next candidates (honest status, no dates)
 
-These are directions being explored, in no fixed order. None is promised:
+Beyond the path above, in no fixed order. None is promised:
 
-- **Embeddings for RAG** — semantic search instead of BM25 keywords only.
-  Needs a model/key story that keeps documents on-device and free;
-  keyword search stays until that is solved honestly.
-- **Web Push notifications** — scheduled results when the app is fully
-  closed. Needs VAPID keys and server-side subscription storage; today
-  notifications are local/opt-in only.
-- **End-to-end tests** — a real browser-driven pass over the phone UI.
-  Today coverage is unit/integration tests plus a smoke test; visual
-  phone confirmation is still manual.
 - **Store scaling** — Postgres/multi-instance persistence. Deferred: the
   JSON/SQLite adapters fit a single self-hosted instance, and scaling
   the store is not the bottleneck yet.
-- Streaming responses, more AI/search providers behind the same
-  connector pattern, accessibility and keyboard-navigation improvements,
-  deployment guides for specific hosts.
+- More AI/search providers behind the same connector pattern,
+  accessibility and keyboard-navigation improvements, deployment
+  guides for specific hosts.
 
 ## How to influence this roadmap
 
