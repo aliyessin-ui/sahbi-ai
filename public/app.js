@@ -799,6 +799,18 @@ function renderResult(text) {
     }
     const code = parts[i + 2];
     if (typeof code === "string") {
+      const fence = window.SahbiCoding ? SahbiCoding.parseFenceInfo(parts[i + 1] || "") : { lang: String(parts[i + 1] || "").trim().toLowerCase(), path: "" };
+      // Visual cards: a valid sahbi-ui JSON block renders as allowlisted
+      // components (textContent only, see openui.js); anything invalid
+      // falls through to the plain code block below.
+      if (fence.lang === "sahbi-ui" && window.SahbiOpenUi) {
+        const spec = SahbiOpenUi.parseSpec(code);
+        const rendered = spec ? SahbiOpenUi.render(spec) : null;
+        if (rendered) {
+          els.resultBody.appendChild(rendered);
+          continue;
+        }
+      }
       const wrapper = el("div", "code-block");
       const pre = document.createElement("pre");
       const codeEl = document.createElement("code");
@@ -809,7 +821,6 @@ function renderResult(text) {
       copyBtn.addEventListener("click", () => copyText(codeEl.textContent, copyBtn));
       wrapper.appendChild(pre);
       wrapper.appendChild(copyBtn);
-      const fence = window.SahbiCoding ? SahbiCoding.parseFenceInfo(parts[i + 1] || "") : { lang: String(parts[i + 1] || "").trim().toLowerCase(), path: "" };
       const codeLang = fence.lang;
       if (fence.path && window.SahbiSaveToProject) {
         const saveBtn = el("button", "code-copy", "Save to project: " + fence.path);

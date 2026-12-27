@@ -11,6 +11,39 @@ const SahbiMcp = (() => {
   const MAX_SERVERS = 10;
   const MAX_PROMPT_RESULT_CHARS = 6000;
 
+  // One-tap fill presets for self-hosted MCP servers (see
+  // docs/EXTERNAL-TOOLS.md). Fill only sets name + URL and shows the
+  // note; the user still pastes their own token and clicks Add server.
+  // All four are loopback http, so the operator must set
+  // MCP_ALLOW_LOCAL=true (local development only) for Sahbi to reach
+  // them, or put the server behind a public https URL instead.
+  const MCP_PRESETS = [
+    {
+      id: "hindsight",
+      name: "Hindsight (memory)",
+      url: "http://127.0.0.1:8888/mcp/{bank_id}/",
+      note: "Replace {bank_id} with your memory bank. Self-hosted Hindsight has NO auth by default — enable auth first and turn on Memory Defense. Loopback http needs MCP_ALLOW_LOCAL=true on the Sahbi server (local dev only). Prefer recall/retain tools; destructive tools exist, and retain costs extra LLM calls.",
+    },
+    {
+      id: "mcp-toolbox",
+      name: "MCP Toolbox (databases)",
+      url: "http://127.0.0.1:5000/mcp",
+      note: "Loopback http needs MCP_ALLOW_LOCAL=true on the Sahbi server (local dev only). Never use --prebuilt execute_sql: define custom parameterized read-only tools in tools.yaml (secrets via ${ENV} there, not in Sahbi) and connect with a SELECT-only database role.",
+    },
+    {
+      id: "freefall",
+      name: "Freefall (computer use)",
+      url: "http://127.0.0.1:8766/mcp",
+      note: "Highest privilege: Freefall sees the screen and sends input (macOS Apple silicon mainly). Paste your FREEFALL_MCP_TOKEN as the token. Loopback http needs MCP_ALLOW_LOCAL=true on the Sahbi server (local dev only); never expose Freefall publicly. Start with observe/decide tools and confirm act/run_task calls carefully — Sahbi already asks for confirmation + password + MFA on every call.",
+    },
+    {
+      id: "langbot",
+      name: "LangBot (IM bots)",
+      url: "http://127.0.0.1:5300/mcp",
+      note: "For Discord/Slack/Matrix/WhatsApp Business bots you run yourself. Disable LangBot telemetry first (on by default) and paste a scoped API key as the token — not the global key. Loopback http needs MCP_ALLOW_LOCAL=true on the Sahbi server (local dev only).",
+    },
+  ];
+
   // Prefill arguments JSON from a tool inputSchema: defaults first, then
   // type placeholders for required properties.
   function schemaTemplate(schema) {
@@ -95,7 +128,7 @@ const SahbiMcp = (() => {
       }));
   }
 
-  return { MAX_SERVERS, MAX_PROMPT_RESULT_CHARS, schemaTemplate, schemaHint, collectToolPages, formatPromptBlock, sanitizeStoredServers };
+  return { MAX_SERVERS, MAX_PROMPT_RESULT_CHARS, MCP_PRESETS, schemaTemplate, schemaHint, collectToolPages, formatPromptBlock, sanitizeStoredServers };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = SahbiMcp;
 // MCP_PURE_END
@@ -107,7 +140,8 @@ if (typeof module !== "undefined" && module.exports) module.exports = SahbiMcp;
   var listEl = $("mcp-servers");
   if (!listEl) return;
   var nameInput = $("mcp-name"), urlInput = $("mcp-url"), tokenInput = $("mcp-token"),
-    rememberInput = $("mcp-remember-token"), addBtn = $("mcp-add"), status = $("mcp-status");
+    rememberInput = $("mcp-remember-token"), addBtn = $("mcp-add"), status = $("mcp-status"),
+    presetSelect = $("mcp-preset"), presetBtn = $("mcp-preset-fill"), presetNote = $("mcp-preset-note");
   var STORAGE_KEY = "sahbi-mcp-servers-v1";
   var servers = [];
   var memoryTokens = {}; // id -> token, never persisted unless opted in
@@ -316,6 +350,24 @@ if (typeof module !== "undefined" && module.exports) module.exports = SahbiMcp;
     save(); render();
     say("Added " + name + ". Tap Connect to list its tools." +
       (remember ? " Token remembered on this device only." : " Token kept in memory only — re-enter it after reloading."));
+  });
+
+  if (presetSelect) {
+    SahbiMcp.MCP_PRESETS.forEach(function (preset) {
+      var option = document.createElement("option");
+      option.value = preset.id;
+      option.textContent = preset.name;
+      presetSelect.appendChild(option);
+    });
+  }
+  if (presetBtn && presetSelect) presetBtn.addEventListener("click", function () {
+    var preset = SahbiMcp.MCP_PRESETS.find(function (p) { return p.id === presetSelect.value; });
+    if (!preset) { say("Choose a preset first."); return; }
+    nameInput.value = preset.name;
+    urlInput.value = preset.url;
+    if (presetNote) presetNote.textContent = preset.note;
+    say("Preset filled: " + preset.name + ". Paste your own token if it needs one, then tap Add server.");
+    tokenInput.focus();
   });
 
   load();

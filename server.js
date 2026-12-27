@@ -9,7 +9,8 @@
  * never reach the browser; Metricool and OpenClaw are per-user BYOK —
  * each user's own token is sent per request only and never stored,
  * logged, or returned; operator env tokens for them are ignored):
- *   AI providers : Poe, OpenAI, OpenRouter, Groq, DeepSeek, Ollama (local),
+ *   AI providers : Poe, OpenAI, OpenRouter, Groq, DeepSeek, Ollama /
+ *                  Magnitude / Strata (local, opt-in by model env),
  *                  and any custom OpenAI-compatible endpoint (AI_* vars).
  *   Web search   : Tavily, Brave Search (for the Research Agent).
  *   GitHub       : read-only repository / issues / pull requests lookup.
@@ -1049,8 +1050,8 @@ async function callAiProvider(provider, model, systemPrompt, userPrompt, maxToke
   const headers = { "Content-Type": "application/json" };
   if (provider.apiKey) {
     headers.Authorization = `Bearer ${provider.apiKey}`;
-  } else if (provider.id === "ollama") {
-    headers.Authorization = "Bearer ollama"; // Ollama ignores the value.
+  } else if (provider.local) {
+    headers.Authorization = "Bearer local"; // Local servers ignore the value.
   }
   if (provider.id === "openrouter") {
     headers["X-Title"] = "Sahbi AI";
@@ -1184,7 +1185,7 @@ if (requestedId === "openclaw" && !byokKey) {
 }
 if (byokKey) {
   const def = PROVIDER_DEFS.find((p) => p.id === requestedId);
-  if (!def || def.id === "ollama" || def.id === "custom") {
+  if (!def || def.local || def.id === "custom") {
     throw httpError(400, "BYOK is supported for Poe, OpenAI, OpenRouter, Groq, DeepSeek, and OpenClaw. Choose one of those providers.");
   }
   if (byokKey.length < 8 || byokKey.length > 500 || /\s/.test(byokKey)) { throw httpError(400, "BYOK API key looks invalid."); }
@@ -1221,7 +1222,7 @@ if (byokKey) {
     throw httpError(503,
       "No AI provider is configured on the server. Set one of POE_API_KEY, " +
       "OPENAI_API_KEY, OPENROUTER_API_KEY, GROQ_API_KEY, DEEPSEEK_API_KEY, " +
-      "AI_API_KEY, or OLLAMA_MODEL (see README.md) and restart, " +
+      "AI_API_KEY, OLLAMA_MODEL, MAGNITUDE_MODEL, or STRATA_MODEL (see README.md) and restart, " +
       "or add your own provider API key / OpenClaw gateway (BYOK). " +
       "No request was sent and no points/credits were spent.");
   }
@@ -3608,7 +3609,7 @@ server.listen(PORT, "0.0.0.0", () => {
   const active = defaultProvider(getProviders());
   if (!active) {
     console.log(
-      "Warning: no AI provider configured. Set POE_API_KEY / OPENAI_API_KEY / AI_API_KEY / OLLAMA_MODEL (see README.md)."
+      "Warning: no AI provider configured. Set POE_API_KEY / OPENAI_API_KEY / AI_API_KEY / OLLAMA_MODEL / MAGNITUDE_MODEL / STRATA_MODEL (see README.md)."
     );
   } else {
     console.log(`Default AI provider: ${active.label} (${active.defaultModel})`);

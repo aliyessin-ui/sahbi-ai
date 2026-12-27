@@ -401,6 +401,18 @@
   "ar": "إضافة خادم",
   "dz": "زيد سيرفر"
  },
+ "Preset (self-hosted tools)": {
+  "ar": "إعداد جاهز (أدوات تستضيفها بنفسك)",
+  "dz": "Preset (أدوات تستضيفهم وحدك)"
+ },
+ "Choose a preset…": {
+  "ar": "اختر إعدادًا جاهزًا…",
+  "dz": "خيّر preset…"
+ },
+ "Fill preset": {
+  "ar": "ملء الإعداد الجاهز",
+  "dz": "عمّر الـ preset"
+ },
  "GitHub": {
   "ar": "GitHub",
   "dz": "GitHub"
@@ -1896,6 +1908,14 @@
  "Ollama (local)": {
   "ar": "Ollama (محلي)",
   "dz": "Ollama (محلي)"
+ },
+ "Magnitude (local)": {
+  "ar": "Magnitude (محلي)",
+  "dz": "Magnitude (محلي)"
+ },
+ "Strata (local)": {
+  "ar": "Strata (محلي)",
+  "dz": "Strata (محلي)"
  },
  "Engineering Skills": {
   "ar": "مهارات الهندسة",
