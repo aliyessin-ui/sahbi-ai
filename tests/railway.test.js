@@ -72,7 +72,7 @@ async function main() {
     console.log(`\n${passed} assertions passed`);
   } finally {
     child.kill();
-    fs.rmSync(tmp, { recursive: true, force: true });
+    fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 }
 main().catch((err) => { console.error(err); process.exit(1); });

@@ -83,7 +83,7 @@ async function main() {
   } finally {
     child.kill();
     mock.close();
-    fs.rmSync(tmp, { recursive: true, force: true });
+    fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 }
 main().catch((err) => { console.error(err); process.exit(1); });

@@ -40,7 +40,7 @@ function ok(cond, name) { if (!cond) throw new Error(`FAIL: ${name}`); passed++;
     store.save(); // durable: covers pending counter too
     const raw = fs.readFileSync(dataFile, "utf8");
     ok(raw.includes('"dayCount": 3') && raw.includes("b@example.com"), "durable save persists everything immediately");
-  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+  } finally { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); }
 
   // Server wiring: only reserve/refund use deferred; shutdown flushes.
   const server = fs.readFileSync(path.join(__dirname, "..", "server.js"), "utf8");

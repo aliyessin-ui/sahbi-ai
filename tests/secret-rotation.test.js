@@ -133,7 +133,7 @@ async function main() {
     const c = new Client(port); await c.req("/api/me");
     const r = await c.req("/api/auth/login", { email: "rotate@example.com", password: "correct-horse-123", mfaCode: totpCode(totpSecret, Date.now() + 30000) });
     ok(r.status === 200, "MFA login still works after SESSION_SECRET_OLD removal");
-  } finally { child.kill("SIGKILL"); fs.rmSync(tmp, { recursive: true, force: true }); }
+  } finally { child.kill("SIGKILL"); fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); }
   console.log(`secret-rotation: ${passed} assertions passed`);
 }
 main().catch(err => { console.error(err); process.exit(1); });

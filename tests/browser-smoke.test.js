@@ -32,6 +32,6 @@ async function main() {
     const entry = conn.connectors.find((c) => c.id === "engineering-skills");
     ok(entry && entry.skills.length === 27 && Boolean(conn.costPolicy), "connectors: 27 skills + cost policy");
     console.log(`\n${passed} assertions passed`);
-  } finally { child.kill(); fs.rmSync(tmp, { recursive: true, force: true }); }
+  } finally { child.kill(); fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); }
 }
 main().catch((err) => { console.error(err); process.exit(1); });

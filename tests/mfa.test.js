@@ -144,7 +144,7 @@ async function main() {
     r = await c.req("/api/me");
     ok(r.json.user && r.json.user.mfaEnabled === false, "MFA disabled");
     console.log(`\n${passed} assertions passed`);
-  } finally { child.kill(); fs.rmSync(tmp, { recursive: true, force: true }); }
+  } finally { child.kill(); fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); }
 }
 
 async function legacyMain() {
@@ -187,7 +187,7 @@ async function legacyMain() {
     ok(r.status === 401, "regeneration invalidates remaining old codes");
     r = await c.req("/api/auth/login", { email: "legacy@example.com", password: pw2, mfaCode: fresh[0].toLowerCase().replace(/-/g, "") });
     ok(r.status === 200, "new recovery code logs in (lowercase, no hyphens)");
-  } finally { child.kill(); fs.rmSync(tmp, { recursive: true, force: true }); }
+  } finally { child.kill(); fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); }
 }
 const pw2 = "correct-horse-99";
 main().then(legacyMain).then(() => console.log(`\n${passed} assertions passed (total)`)).catch((err) => { console.error(err); process.exit(1); });

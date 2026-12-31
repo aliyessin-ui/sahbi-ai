@@ -90,7 +90,7 @@ async function serveAndFetch(port, extraEnv) {
     return out;
   } finally {
     child.kill();
-    fs.rmSync(tmp, { recursive: true, force: true });
+    fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 }
 async function main() {

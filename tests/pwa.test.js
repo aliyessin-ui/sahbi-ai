@@ -49,6 +49,6 @@ async function main() {
     ok(html.includes('rel="manifest"') && html.includes("/pwa.js") && html.includes("pwa-notify-optin"), "homepage links manifest + pwa.js + notify opt-in");
     ok(csp.includes("worker-src 'self'") && csp.includes("manifest-src 'self'"), "CSP allows own SW + manifest");
     console.log(`\n${passed} assertions passed`);
-  } finally { child.kill(); fs.rmSync(tmp, { recursive: true, force: true }); }
+  } finally { child.kill(); fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); }
 }
 main().catch((err) => { console.error(err); process.exit(1); });

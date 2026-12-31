@@ -197,7 +197,7 @@ async function main() {
   } finally {
     children.forEach((ch) => ch.kill());
     mock.close();
-    fs.rmSync(tmp, { recursive: true, force: true });
+    fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 }
 main().catch((err) => { console.error(err.message); process.exit(1); });

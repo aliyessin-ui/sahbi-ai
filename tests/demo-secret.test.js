@@ -154,7 +154,7 @@ async function main() {
     await new Promise((r) => setTimeout(r, 300));
   }
 
-  fs.rmSync(tmp, { recursive: true, force: true });
+  fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   console.log(`\ndemo-secret: ${passed} assertions passed`);
 }
 main().catch((err) => { console.error(err); process.exit(1); });

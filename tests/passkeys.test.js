@@ -328,6 +328,6 @@ async function main() {
     r = await c.req("/api/auth/passkey/login-verify", { challengeId: r.json.challengeId, credential: credPayload(device, gone) });
     ok(r.status === 401, "removed passkey can no longer sign in");
     console.log(`\n${passed} assertions passed`);
-  } finally { child.kill(); fs.rmSync(tmp, { recursive: true, force: true }); }
+  } finally { child.kill(); fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); }
 }
 main().catch((err) => { console.error(err); process.exit(1); });
