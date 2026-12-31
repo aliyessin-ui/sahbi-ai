@@ -153,6 +153,70 @@
   "ar": "ترجمة",
   "dz": "ترجم"
  },
+ "Ready templates": {
+  "ar": "قوالب جاهزة",
+  "dz": "قوالب جاهزة"
+ },
+ "Summarize a lesson": {
+  "ar": "تلخيص درس",
+  "dz": "لخّص درس"
+ },
+ "Product description": {
+  "ar": "وصف منتج",
+  "dz": "وصف منتج"
+ },
+ "Formal letter": {
+  "ar": "رسالة رسمية",
+  "dz": "رسالة رسمية"
+ },
+ "CV, no experience": {
+  "ar": "سيرة ذاتية بلا خبرة",
+  "dz": "CV بلا خبرة"
+ },
+ "Translate a document": {
+  "ar": "ترجمة وثيقة",
+  "dz": "ترجم وثيقة"
+ },
+ "Explain simply": {
+  "ar": "اشرح ببساطة",
+  "dz": "اشرحلي ببساطة"
+ },
+ "This looks like an API key. Keys belong in Advanced, in the API key field — never in the task box, where they would be sent to the model and saved in history.": {
+  "ar": "هذا يشبه مفتاح API. المفاتيح مكانها في «متقدم» في خانة مفتاح API، وليس في خانة المهمة حيث تُرسل إلى النموذج وتُحفظ في السجل.",
+  "dz": "هذا يشبه مفتاح API. المفاتيح بلاصتهم في Advanced في خانة API key، ماشي في خانة المهمة وين يتبعثو للنموذج ويتخزنو في السجل."
+ },
+ "Move it to API key": {
+  "ar": "انقله إلى خانة مفتاح API",
+  "dz": "حوّلو لخانة API key"
+ },
+ "Remove it from the task": {
+  "ar": "احذفه من المهمة",
+  "dz": "نحّيه من المهمة"
+ },
+ "Your key is sent per request only, never stored.": {
+  "ar": "مفتاحك يُرسل مع كل طلب فقط، ولا يُحفظ أبداً.",
+  "dz": "مفتاحك يتبعث مع كل طلب برك، ما يتخزنش."
+ },
+ "Clear key now": {
+  "ar": "امسح المفتاح الآن",
+  "dz": "امسح المفتاح درك"
+ },
+ "Task not sent: it contains what looks like an API key.": {
+  "ar": "لم تُرسل المهمة: فيها ما يشبه مفتاح API.",
+  "dz": "ما تبعثتش المهمة: فيها حاجة تشبه مفتاح API."
+ },
+ "Key moved to the API key field. It is sent per request only, never stored.": {
+  "ar": "نُقل المفتاح إلى خانة مفتاح API. يُرسل مع كل طلب فقط، ولا يُحفظ أبداً.",
+  "dz": "تحوّل المفتاح لخانة API key. يتبعث مع كل طلب برك، ما يتخزنش."
+ },
+ "Key removed from the task. Nothing was sent.": {
+  "ar": "حُذف المفتاح من المهمة. لم يُرسل شيء.",
+  "dz": "تنحّى المفتاح من المهمة. ما تبعث والو."
+ },
+ "API key cleared.": {
+  "ar": "مُسح مفتاح API.",
+  "dz": "تمسح المفتاح."
+ },
  "Result": {
   "ar": "النتيجة",
   "dz": "النتيجة"
@@ -160,6 +224,98 @@
  "Copy": {
   "ar": "نسخ",
   "dz": "انسخ"
+ },
+ "Simplify in Darija": {
+  "ar": "بسّطها بالدارجة",
+  "dz": "بسّطها بالدارجة"
+ },
+ "Open a result first.": {
+  "ar": "افتح نتيجة أولاً.",
+  "dz": "افتح نتيجة قبل."
+ },
+ "Tasks waiting for connection. Nothing was sent yet.": {
+  "ar": "مهام تنتظر الاتصال. لم يُرسل شيء بعد.",
+  "dz": "مهام تستنى في الاتصال. ما تبعث والو حتى درك."
+ },
+ "Send now": {
+  "ar": "أرسل الآن",
+  "dz": "ابعث درك"
+ },
+ "Encrypted backup": {
+  "ar": "نسخة احتياطية مشفرة",
+  "dz": "نسخة مشفرة"
+ },
+ "Save the data on this device (history, memory, draft, queue, settings, documents, coding project) in one file encrypted with your password, and restore it on another device. API keys are never included. If you lose the password, the file cannot be opened.": {
+  "ar": "احفظ بيانات هذا الجهاز (السجل، الذاكرة، المسودة، القائمة، الإعدادات، الوثائق، مشروع البرمجة) في ملف واحد مشفر بكلمة مرورك، واسترجعها على جهاز آخر. لا تُضمّن مفاتيح API أبداً. إذا فقدت كلمة المرور، لا يمكن فتح الملف.",
+  "dz": "احفظ بيانات هذا الجهاز (السجل، الذاكرة، المسودة، القائمة، الإعدادات، الوثائق، مشروع الكود) في ملف واحد مشفر بكلمة مرورك، واسترجعها في جهاز آخر. مفاتيح API ما تدخلش أبداً. إذا ضاعت كلمة المرور، الملف ما يتحلش."
+ },
+ "Download encrypted backup": {
+  "ar": "نزّل النسخة الاحتياطية المشفرة",
+  "dz": "نزّل النسخة المشفرة"
+ },
+ "Restore from backup file": {
+  "ar": "استرجع من ملف النسخة الاحتياطية",
+  "dz": "استرجع من ملف النسخة"
+ },
+ "Backup password must be at least 10 characters.": {
+  "ar": "يجب أن تكون كلمة مرور النسخة 10 أحرف على الأقل.",
+  "dz": "كلمة مرور النسخة لازم 10 حروف على الأقل."
+ },
+ "Encrypted backup downloaded. Keep the password safe — without it the file cannot be opened.": {
+  "ar": "نُزّلت النسخة المشفرة. حافظ على كلمة المرور — بدونها لا يمكن فتح الملف.",
+  "dz": "تنزّلت النسخة المشفرة. حافظ على كلمة المرور — بلا بيها الملف ما يتحلش."
+ },
+ "Could not create the backup on this device.": {
+  "ar": "تعذر إنشاء النسخة على هذا الجهاز.",
+  "dz": "ما قدرناش نصنعو النسخة في هذا الجهاز."
+ },
+ "Enter the backup password first, then choose the file.": {
+  "ar": "أدخل كلمة مرور النسخة أولاً، ثم اختر الملف.",
+  "dz": "دخّل كلمة مرور النسخة قبل، من بعد اختر الملف."
+ },
+ "Restore this backup? It replaces the data saved on this device.": {
+  "ar": "استرجاع هذه النسخة؟ ستستبدل البيانات المحفوظة على هذا الجهاز.",
+  "dz": "تسترجع هذي النسخة؟ راح تبدّل البيانات المحفوظة في هذا الجهاز."
+ },
+ "Backup restored. Reloading…": {
+  "ar": "استُرجعت النسخة. جارٍ إعادة التحميل…",
+  "dz": "تسترجعت النسخة. راني نعاود نحمّل…"
+ },
+ "Could not open this backup. Wrong password or damaged file — nothing was changed.": {
+  "ar": "تعذر فتح هذه النسخة. كلمة المرور خاطئة أو الملف تالف — لم يتغير شيء.",
+  "dz": "ما قدرناش نفتحو هذي النسخة. كلمة المرور غلاطة ولا الملف تضرر — ما تبدّل والو."
+ },
+ "Clear queue": {
+  "ar": "فرّغ القائمة",
+  "dz": "فرّغ القائمة"
+ },
+ "Queue cleared. Nothing was sent.": {
+  "ar": "فُرّغت القائمة. لم يُرسل شيء.",
+  "dz": "تفرغت القائمة. ما تبعث والو."
+ },
+ "Still offline. Your task stays in the queue on this device.": {
+  "ar": "ما زلت دون اتصال. تبقى مهمتك في القائمة على هذا الجهاز.",
+  "dz": "مازالك بلا اتصال. مهمتك تبقى في القائمة في هذا الجهاز."
+ },
+ "Connection is back. Tap Send now to run the queued task.": {
+  "ar": "عاد الاتصال. اضغط «أرسل الآن» لتشغيل المهمة المنتظرة.",
+  "dz": "رجع الاتصال. اضغط «ابعث درك» باش تخدم المهمة اللي تستنى."
+ },
+ "You are offline. Your draft is saved on this device.": {
+  "ar": "أنت دون اتصال. مسودتك محفوظة على هذا الجهاز.",
+  "dz": "راك بلا اتصال. مسودتك محفوظة في هذا الجهاز."
+ },
+ "Draft restored from this device.": {
+  "ar": "استُرجعت المسودة من هذا الجهاز.",
+  "dz": "رجعت المسودة من هذا الجهاز."
+ },
+ "You are offline. Task queued on this device — nothing was sent or charged.": {
+  "ar": "أنت دون اتصال. دخلت المهمة القائمة على هذا الجهاز — لم يُرسل شيء ولم يُخصم شيء.",
+  "dz": "راك بلا اتصال. المهمة دخلت القائمة في هذا الجهاز — ما تبعث والو وما تصرف والو."
+ },
+ "Connection lost during the request. Your draft is saved on this device. The task may or may not have reached the server, so check your history/quota before retrying.": {
+  "ar": "انقطع الاتصال أثناء الطلب. مسودتك محفوظة على هذا الجهاز. قد تكون المهمة وصلت إلى الخادم أو لا، فتحقق من السجل أو الحصة قبل إعادة المحاولة.",
+  "dz": "تقطع الاتصال في وسط الطلب. مسودتك محفوظة في هذا الجهاز. المهمة تقدر تكون وصلت للسيرفر ولا لا، شوف السجل ولا الحصة قبل ما تعاود."
  },
  ".md": {
   "ar": ".md",
@@ -1908,6 +2064,10 @@
  "Ollama (local)": {
   "ar": "Ollama (محلي)",
   "dz": "Ollama (محلي)"
+ },
+ "Ollama Cloud": {
+  "ar": "Ollama Cloud (سحابي)",
+  "dz": "Ollama Cloud (سحابي)"
  },
  "Magnitude (local)": {
   "ar": "Magnitude (محلي)",

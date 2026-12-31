@@ -29,6 +29,10 @@ ok(/id="run" class="run-btn send-btn" aria-label="Run agent"/.test(html), "green
 ok(html.indexOf('id="run"') < html.indexOf("<summary>Advanced</summary>") && html.indexOf('class="quick-chips"') < html.indexOf('id="result-panel"'), "Advanced/BYOK below toolbar, result below chips");
 ["Summarize", "Write", "Code", "Translate"].forEach(label =>
   ok(html.includes(">" + label + "</button>") || html.includes(label + "</button>"), "chip " + label));
+["Summarize a lesson", "Product description", "Formal letter", "CV, no experience", "Translate a document", "Explain simply"].forEach(label =>
+  ok(html.includes('template-chip"') && html.includes(">" + label + "</button>"), "ready template " + label));
+ok((html.match(/template-chip"/g) || []).length === 6 && html.includes("لخّصلي هذا الدرس بالدارجة") && html.includes("بلا ما تخترع حتى معلومة"), "6 Darija templates fill composer, no invented CV facts");
+ok(html.indexOf('class="templates"') < html.indexOf('id="result-panel"') && css.includes(".template-chip{flex:1 1 30%"), "templates above result, phone grid");
 ok(html.includes('class="bottom-nav"') && html.includes('bottom-nav-item active" href="#top" aria-current="page"'), "fixed bottom nav, Home active");
 ok(css.includes(".bottom-nav{position:fixed"), "bottom nav fixed");
 ok(html.includes('data-drawer-target="history-panel">') && html.includes("<span>Tasks</span>"), "Tasks opens drawer history");

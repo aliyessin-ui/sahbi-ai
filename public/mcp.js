@@ -14,9 +14,10 @@ const SahbiMcp = (() => {
   // One-tap fill presets for self-hosted MCP servers (see
   // docs/EXTERNAL-TOOLS.md). Fill only sets name + URL and shows the
   // note; the user still pastes their own token and clicks Add server.
-  // All four are loopback http, so the operator must set
-  // MCP_ALLOW_LOCAL=true (local development only) for Sahbi to reach
-  // them, or put the server behind a public https URL instead.
+  // Eight presets: five loopback http (Hindsight, MCP Toolbox,
+  // Freefall, LangBot, RAGFlow) need MCP_ALLOW_LOCAL=true on the Sahbi
+  // server (local development only) or your own public https URL;
+  // Dify, ComfyUI Cloud and n8n are https URLs you paste/replace.
   const MCP_PRESETS = [
     {
       id: "hindsight",
@@ -35,6 +36,30 @@ const SahbiMcp = (() => {
       name: "Freefall (computer use)",
       url: "http://127.0.0.1:8766/mcp",
       note: "Highest privilege: Freefall sees the screen and sends input (macOS Apple silicon mainly). Paste your FREEFALL_MCP_TOKEN as the token. Loopback http needs MCP_ALLOW_LOCAL=true on the Sahbi server (local dev only); never expose Freefall publicly. Start with observe/decide tools and confirm act/run_task calls carefully — Sahbi already asks for confirmation + password + MFA on every call.",
+    },
+    {
+      id: "dify",
+      name: "Dify (app workflow)",
+      url: "https://your-dify.example/…",
+      note: "Replace the whole URL with the full per-app MCP Server URL from your Dify app — never construct the path yourself, and treat that URL itself as a credential (regenerate it in Dify if it leaks). Calling it runs your app workflow, including its code/HTTP/tool steps, with the credentials stored in Dify and spends your Dify/model quota — confirm each run. Sahbi does not host Dify.",
+    },
+    {
+      id: "comfyui-cloud",
+      name: "ComfyUI Cloud (images)",
+      url: "https://cloud.comfy.org/mcp",
+      note: "Official Comfy Cloud MCP: needs your own Comfy account/subscription and credits; paste your API key as the token (or use OAuth there). Generations spend your credits — confirm each call. This is the cloud service only; a local ComfyUI has no auth by default, so never expose 127.0.0.1:8188 (see docs/EXTERNAL-TOOLS.md).",
+    },
+    {
+      id: "n8n",
+      name: "n8n (workflows)",
+      url: "https://your-n8n.example/mcp/{path}",
+      note: "Replace the base and {path} with the Production URL from your n8n MCP Server Trigger node, on your own n8n instance. n8n MCP auth is None by default — set Bearer/Header auth in the node and paste that token here. Workflows can do anything their stored credentials allow, so confirm sends carefully. Turn n8n telemetry off (N8N_DIAGNOSTICS_ENABLED=false). Sahbi does not include or host n8n.",
+    },
+    {
+      id: "ragflow",
+      name: "RAGFlow (documents)",
+      url: "http://127.0.0.1:9380/api/v1/mcp",
+      note: "Your own RAGFlow server (Docker, about 4 CPU / 16 GB RAM / 50 GB disk — not phone-hostable). Paste your RAGFlow API key as the token; it acts as your account. Its tools are read-only but return document chunks, and your documents/queries go to that server plus its embedding/chat providers. Loopback http needs MCP_ALLOW_LOCAL=true on the Sahbi server (local dev only), or use your remote https …/api/v1/mcp URL. Never expose the admin port 9381 or a self-host-mode MCP endpoint. Sahbi's built-in document search stays the default.",
     },
     {
       id: "langbot",

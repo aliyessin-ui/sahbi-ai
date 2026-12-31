@@ -79,6 +79,20 @@
         <button type="button" id="run" class="run-btn send-btn" aria-label="Run agent"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12 20 4l-4.5 16-3.2-6.8Z" fill="currentColor"/><path d="m12.3 13.2 7.7-9.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span class="sr-only">Run agent</span></button>
       </div>
       <p id="run-status" class="run-status" role="status" aria-live="polite"></p>
+      <div id="key-warning" class="key-warning" role="alert" hidden>
+        <p>This looks like an API key. Keys belong in Advanced, in the API key field — never in the task box, where they would be sent to the model and saved in history.</p>
+        <div class="key-warning-actions">
+          <button type="button" id="key-warning-move" class="ghost-btn">Move it to API key</button>
+          <button type="button" id="key-warning-remove" class="ghost-btn">Remove it from the task</button>
+        </div>
+      </div>
+      <div id="queue-banner" class="queue-banner" role="status" hidden>
+        <p id="queue-text"><span id="queue-count"></span> Tasks waiting for connection. Nothing was sent yet.</p>
+        <div class="key-warning-actions">
+          <button type="button" id="queue-send" class="ghost-btn">Send now</button>
+          <button type="button" id="queue-clear" class="ghost-btn">Clear queue</button>
+        </div>
+      </div>
       <details class="advanced">
         <summary>Advanced</summary>
         <section aria-label="Choose an agent">
@@ -113,6 +127,8 @@
         <div>
           <label class="field-label" for="byok-key" id="byok-key-label">API key</label>
           <input type="password" id="byok-key" placeholder="API key" autocomplete="off" aria-label="Your own provider API key or OpenClaw gateway token" />
+          <p class="connector-hint">Your key is sent per request only, never stored.</p>
+          <button type="button" id="byok-clear" class="ghost-btn">Clear key now</button>
         </div>
       </div>
 
@@ -146,10 +162,22 @@
       <button type="button" class="starter quick-chip" data-agent="coding" data-prompt="Write code that: "><span aria-hidden="true">&lt;/&gt;</span>Code</button>
       <button type="button" class="starter quick-chip" data-agent="chat" data-prompt="Translate this text, keeping the meaning natural: "><span aria-hidden="true">文A</span>Translate</button>
     </nav>
+    <section class="templates" aria-label="Ready templates">
+      <p class="templates-label">Ready templates</p>
+      <div class="template-chips">
+        <button type="button" class="starter quick-chip template-chip" data-agent="chat" data-prompt="لخّصلي هذا الدرس بالدارجة البسيطة: النقاط المهمة، مثال واحد، و3 أسئلة للمراجعة. الدرس: ">Summarize a lesson</button>
+        <button type="button" class="starter quick-chip template-chip" data-agent="chat" data-prompt="اكتبلي وصف منتج جاهز للنشر بالدارجة: عنوان، الفايدة، السعر وطريقة الطلب، بلا مبالغة ولا وعود كاذبة. المنتج: ">Product description</button>
+        <button type="button" class="starter quick-chip template-chip" data-agent="chat" data-prompt="اكتبلي رسالة رسمية مهذبة وجاهزة للإرسال، وخلي بلايص [الاسم] و[التاريخ] نعمرهم بنفسي. الموضوع: ">Formal letter</button>
+        <button type="button" class="starter quick-chip template-chip" data-agent="chat" data-prompt="اصنعلي CV بسيط وواضح بلا خبرة: المهارات، التعليم، وهدف مهني قصير، بلا ما تخترع حتى معلومة. معلوماتي: ">CV, no experience</button>
+        <button type="button" class="starter quick-chip template-chip" data-agent="chat" data-prompt="ترجملي هذي الوثيقة ترجمة طبيعية، حافظ على الأسماء والأرقام كما هي، وقولي إذا كاش كلمة ما هيش واضحة. النص: ">Translate a document</button>
+        <button type="button" class="starter quick-chip template-chip" data-agent="chat" data-prompt="اشرحلي هذا الموضوع بالدارجة كيما راني مبتدئ: فكرة وحدة في كل مرة، مثال من الحياة اليومية، وفي الأخير ملخص في سطرين. الموضوع: ">Explain simply</button>
+      </div>
+    </section>
     <section id="result-panel" class="result-panel" hidden aria-label="Result">
       <div class="result-head">
         <h2 id="result-title">Result</h2>
         <div class="result-actions">
+          <button type="button" id="simplify-darija" class="ghost-btn">Simplify in Darija</button>
           <button type="button" id="copy-result" class="ghost-btn">Copy</button>
           <button type="button" class="ghost-btn" data-sahbi-export="md" data-sahbi-export-source="result">.md</button>
           <button type="button" class="ghost-btn" data-sahbi-export="docx" data-sahbi-export-source="result">.docx</button>
@@ -169,6 +197,7 @@
         <a href="/legal/terms.html">Terms</a>
         <a href="/legal/support.html">Support</a>
       </nav>
+      <p class="copyright">© 2026 Sahbi AI. Code: MIT licence. Name &amp; logo reserved — see NOTICE.md.</p>
     </footer>
   </main>
 
@@ -231,6 +260,15 @@
         <button type="button" id="account-delete" class="ghost-btn">Delete account</button>
       </div>
       <p id="auth-status" class="run-status" role="status" aria-live="polite"></p>
+      <div class="backup-box">
+        <h3>Encrypted backup</h3>
+        <p class="auth-hint">Save the data on this device (history, memory, draft, queue, settings, documents, coding project) in one file encrypted with your password, and restore it on another device. API keys are never included. If you lose the password, the file cannot be opened.</p>
+        <input type="password" id="backup-password" placeholder="Backup password (10+ characters)" autocomplete="new-password" aria-label="Backup password" />
+        <button type="button" id="backup-export" class="ghost-btn">Download encrypted backup</button>
+        <button type="button" id="backup-import" class="ghost-btn">Restore from backup file</button>
+        <input type="file" id="backup-file" class="sr-only" accept=".json,application/json" aria-label="Backup file" />
+        <p id="backup-status" class="run-status" role="status" aria-live="polite"></p>
+      </div>
     </section>
 
 

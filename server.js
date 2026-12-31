@@ -9,8 +9,8 @@
  * never reach the browser; Metricool and OpenClaw are per-user BYOK —
  * each user's own token is sent per request only and never stored,
  * logged, or returned; operator env tokens for them are ignored):
- *   AI providers : Poe, OpenAI, OpenRouter, Groq, DeepSeek, Ollama /
- *                  Magnitude / Strata (local, opt-in by model env),
+ *   AI providers : Poe, OpenAI, OpenRouter, Groq, DeepSeek, Ollama Cloud,
+ *                  Ollama / Magnitude / Strata (local, opt-in by model env),
  *                  and any custom OpenAI-compatible endpoint (AI_* vars).
  *   Web search   : Tavily, Brave Search (for the Research Agent).
  *   GitHub       : read-only repository / issues / pull requests lookup.
@@ -55,6 +55,7 @@ const { captchaConfigured, captchaSiteKey, captchaVerifyEndpoint, verifyCaptcha 
 const { GOOGLE_SCOPES, googleConfigured, googleEndpoints, createPkcePair, buildAuthUrl, gmailMessageSummary, extractGmailText, calendarEventSummary, isValidEmail, buildRawEmail } = require("./lib/google");
 const { env, cleanBaseUrl, isValidHttpUrl } = require("./lib/env");
 const { renderLegalPage } = require("./lib/legal");
+const { recordLlmCall } = require("./lib/langfuse"); // optional, off by default, metadata only
 const { MEMORY_MAX_NOTES, normalizeMemory, publicMemory, validateMemoryNote, memoryContextBlock, memoryForRun } = require("./lib/memory");
 const { MAX_PROMPT_CHARS, WORKFLOW_MAX_PER_USER, WORKFLOW_MAX_INPUT_CHARS, normalizeWorkflows, publicWorkflows, validateWorkflow, fillWorkflowTemplate } = require("./lib/workflows");
 const { parseFeed } = require("./lib/feed");
@@ -1047,6 +1048,20 @@ function providerErrorHint(status, providerLabel, byok = false) {
 // ---------------------------------------------------------------------------
 
 async function callAiProvider(provider, model, systemPrompt, userPrompt, maxTokens = 1500, imageDataUrl = null) {
+  const startedAt = Date.now();
+  // Optional Langfuse tracing (off unless the operator enables it):
+  // metadata only — never prompt/completion content — and never for
+  // visitor BYOK calls, which spend the visitor's own key/quota.
+  const trace = (status, httpStatus, usage) => {
+    if (provider.byok) return;
+    recordLlmCall({
+      provider: provider.id, model, status, httpStatus,
+      latencyMs: Date.now() - startedAt, toolName: "chat.completions",
+      inputTokens: usage && usage.prompt_tokens,
+      outputTokens: usage && usage.completion_tokens,
+      totalTokens: usage && usage.total_tokens,
+    });
+  };
   const headers = { "Content-Type": "application/json" };
   if (provider.apiKey) {
     headers.Authorization = `Bearer ${provider.apiKey}`;
@@ -1057,21 +1072,28 @@ async function callAiProvider(provider, model, systemPrompt, userPrompt, maxToke
     headers["X-Title"] = "Sahbi AI";
   }
 
-  const { status, ok, json } = await fetchUpstream(`${provider.baseUrl}/chat/completions`, {
-    method: "POST",
-    headers,
-    body: JSON.stringify({
-      model,
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: imageDataUrl ? [{ type: "text", text: userPrompt }, { type: "image_url", image_url: { url: imageDataUrl } }] : userPrompt },
-      ],
-      temperature: 0.7,
-      max_tokens: maxTokens,
-    }),
-  });
+  let status, ok, json;
+  try {
+    ({ status, ok, json } = await fetchUpstream(`${provider.baseUrl}/chat/completions`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        model,
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: imageDataUrl ? [{ type: "text", text: userPrompt }, { type: "image_url", image_url: { url: imageDataUrl } }] : userPrompt },
+        ],
+        temperature: 0.7,
+        max_tokens: maxTokens,
+      }),
+    }));
+  } catch (err) {
+    trace("error", err && err.status);
+    throw err;
+  }
 
   if (!ok) {
+    trace("error", status, json && json.usage);
     throw httpError(
       502,
       `${provider.label} error (HTTP ${status}).${providerErrorHint(status, provider.label, Boolean(provider.byok))}`
@@ -1086,8 +1108,10 @@ async function callAiProvider(provider, model, systemPrompt, userPrompt, maxToke
       .join("");
   }
   if (typeof content !== "string" || content.trim() === "") {
+    trace("error", status, json && json.usage);
     throw httpError(502, `${provider.label} returned an empty answer.`);
   }
+  trace("ok", status, json && json.usage);
   return { content, model: (json && json.model) || model };
 }
 
@@ -1186,7 +1210,7 @@ if (requestedId === "openclaw" && !byokKey) {
 if (byokKey) {
   const def = PROVIDER_DEFS.find((p) => p.id === requestedId);
   if (!def || def.local || def.id === "custom") {
-    throw httpError(400, "BYOK is supported for Poe, OpenAI, OpenRouter, Groq, DeepSeek, and OpenClaw. Choose one of those providers.");
+    throw httpError(400, "BYOK is supported for Poe, OpenAI, OpenRouter, Groq, DeepSeek, Ollama Cloud, and OpenClaw. Choose one of those providers.");
   }
   if (byokKey.length < 8 || byokKey.length > 500 || /\s/.test(byokKey)) { throw httpError(400, "BYOK API key looks invalid."); }
   // Request-only: never persisted, logged, or returned. A browser-supplied
@@ -1222,7 +1246,7 @@ if (byokKey) {
     throw httpError(503,
       "No AI provider is configured on the server. Set one of POE_API_KEY, " +
       "OPENAI_API_KEY, OPENROUTER_API_KEY, GROQ_API_KEY, DEEPSEEK_API_KEY, " +
-      "AI_API_KEY, OLLAMA_MODEL, MAGNITUDE_MODEL, or STRATA_MODEL (see README.md) and restart, " +
+      "AI_API_KEY, OLLAMA_CLOUD_API_KEY, OLLAMA_MODEL, MAGNITUDE_MODEL, or STRATA_MODEL (see README.md) and restart, " +
       "or add your own provider API key / OpenClaw gateway (BYOK). " +
       "No request was sent and no points/credits were spent.");
   }
@@ -3609,7 +3633,7 @@ server.listen(PORT, "0.0.0.0", () => {
   const active = defaultProvider(getProviders());
   if (!active) {
     console.log(
-      "Warning: no AI provider configured. Set POE_API_KEY / OPENAI_API_KEY / AI_API_KEY / OLLAMA_MODEL / MAGNITUDE_MODEL / STRATA_MODEL (see README.md)."
+      "Warning: no AI provider configured. Set POE_API_KEY / OPENAI_API_KEY / AI_API_KEY / OLLAMA_CLOUD_API_KEY / OLLAMA_MODEL / MAGNITUDE_MODEL / STRATA_MODEL (see README.md)."
     );
   } else {
     console.log(`Default AI provider: ${active.label} (${active.defaultModel})`);

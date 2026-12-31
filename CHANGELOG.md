@@ -1,5 +1,69 @@
 # Changelog
 
+## Unreleased
+
+- Encrypted portable backup in the Account panel (guests included):
+  device-local data (history, memory, draft, queue, theme/language,
+  coding project, documents, MCP servers) downloads as one file
+  encrypted in the browser with the user's password
+  (PBKDF2-SHA256, 600k iterations, AES-256-GCM, random salt/IV).
+  API keys and secret-named fields are excluded, the password never
+  leaves the device, restore validates and decrypts before writing
+  anything, asks before replacing device data, and a lost password
+  makes the file unrecoverable. Privacy page updated.
+  New `tests/encrypted-backup.test.js`.
+
+- Weak-network support: the composer draft autosaves on the device
+  (never when it contains a pasted key shape) and is restored on
+  reload; running a task while offline queues it on the device
+  (max 5, deduplicated, API key never saved) with a banner to send
+  or clear it when connection returns. A connection lost
+  mid-request keeps the draft and warns the task may have reached
+  the server, so it is never auto-retried or double-charged.
+  New `tests/weak-network.test.js`.
+
+- "Simplify in Darija" button on the result panel: one explicit tap
+  runs one new Chat task that re-explains the current result in
+  simple Algerian Darija (one idea at a time, one everyday example,
+  two-line summary, no new facts), or explains a failed task's error
+  step by step. Long results are truncated to fit the composer, the
+  key-paste guard still applies, and nothing runs without the tap.
+  New `tests/simplify-darija.test.js`.
+
+- Key-paste guard: if the task box contains a strong API-key shape
+  (OpenAI/OpenRouter/Anthropic, Groq, Google, xAI, GitHub, AWS, or a
+  private-key header), the run is blocked locally before anything is
+  sent or saved to history. The user can move the key into the
+  Advanced API key field or remove it from the task; a "Clear key
+  now" button and a per-request/never-stored note sit under the key
+  field. Detection is browser-local; the key never leaves the device
+  during the check. New `tests/key-guard.test.js`.
+
+- Ready Darija task templates on the homepage (summarize a lesson,
+  product description, formal letter, no-experience CV, translate a
+  document, explain simply): one tap fills the composer and selects
+  the Chat agent, nothing runs automatically and no quota is spent
+  until the user sends. Labels translated EN/AR/Darija.
+
+- External tools, second set (zero new dependencies, nothing bundled;
+  see `docs/EXTERNAL-TOOLS.md` entries 9–15): **Ollama Cloud** provider
+  preset (`OLLAMA_CLOUD_API_KEY` Bearer key + `OLLAMA_CLOUD_MODEL`,
+  `https://ollama.com/v1`, visitor BYOK allowed) kept separate from
+  local no-key **Ollama**; MCP fill presets for **Dify** (paste the
+  full per-app MCP Server URL — the URL itself is a credential),
+  **ComfyUI** Cloud (`https://cloud.comfy.org/mcp`, own
+  account/credits; local API documented, no image provider built),
+  **n8n** (your own instance; auth is None by default — set
+  Bearer/Header) and **RAGFlow** (own server, API key acts as the
+  account; built-in BM25 document search stays the default);
+  **Langfuse** operator tracing hook (`lib/langfuse.js`, off by
+  default, enabled only by `LANGFUSE_ENABLED=true` + base URL + keys,
+  metadata-only OTLP spans — never prompt/completion content, visitor
+  BYOK calls never traced, fire-and-forget so it cannot block chat);
+  **OpenHands** is dev-only/docs (no open-source MCP server, session
+  key = full code execution), like Orca. Service-worker shell bumped
+  to v14; `tests/external-tools.test.js` extended.
+
 ## 0.6.0 - 2026-12-27
 
 - External tools (zero new dependencies, nothing bundled; see

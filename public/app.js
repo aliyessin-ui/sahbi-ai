@@ -114,6 +114,7 @@ const els = {
   resultPrompt: document.getElementById("result-prompt"),
   resultBody: document.getElementById("result-body"),
   copyResult: document.getElementById("copy-result"),
+  simplifyDarija: document.getElementById("simplify-darija"),
   sendWebhook: document.getElementById("send-webhook"),
   closeResult: document.getElementById("close-result"),
   githubOwner: document.getElementById("github-owner"),
@@ -186,6 +187,20 @@ const els = {
   languagesList: document.getElementById("languages-list"),
   byokKey: document.getElementById("byok-key"),
   byokKeyLabel: document.getElementById("byok-key-label"),
+  keyWarning: document.getElementById("key-warning"),
+  keyWarningMove: document.getElementById("key-warning-move"),
+  keyWarningRemove: document.getElementById("key-warning-remove"),
+  byokClear: document.getElementById("byok-clear"),
+  queueBanner: document.getElementById("queue-banner"),
+  queueText: document.getElementById("queue-text"),
+  queueCount: document.getElementById("queue-count"),
+  queueSend: document.getElementById("queue-send"),
+  queueClear: document.getElementById("queue-clear"),
+  backupPassword: document.getElementById("backup-password"),
+  backupExport: document.getElementById("backup-export"),
+  backupImport: document.getElementById("backup-import"),
+  backupFile: document.getElementById("backup-file"),
+  backupStatus: document.getElementById("backup-status"),
   openclawBaseRow: document.getElementById("openclaw-base-row"),
   openclawBaseUrl: document.getElementById("openclaw-base-url"),
   headerAccount: document.getElementById("header-account"),
@@ -1010,11 +1025,162 @@ async function loadConnectors() {
 // Agent run
 // ---------------------------------------------------------------------------
 
+// Key-paste guard: strong key shapes only, checked locally in the
+// browser before anything is sent or saved to history. A match blocks
+// the run; the user moves the key to the API key field or removes it.
+const KEY_PATTERNS = [
+  /\bsk-(?:ant-|proj-|live-|or-v1-)?[A-Za-z0-9_-]{16,}\b/,
+  /\bgsk_[A-Za-z0-9_-]{16,}\b/,
+  /\bAIza[A-Za-z0-9_-]{20,}\b/,
+  /\bxai-[A-Za-z0-9_-]{16,}\b/,
+  /\bgh[pousr]_[A-Za-z0-9_-]{20,}\b/,
+  /\bgithub_pat_[A-Za-z0-9_-]{20,}\b/,
+  /\bAKIA[0-9A-Z]{16}\b/,
+  /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/,
+];
+function findPastedKey(text) {
+  for (const pattern of KEY_PATTERNS) {
+    const match = String(text || "").match(pattern);
+    if (match) return match[0];
+  }
+  return null;
+}
+window.SahbiKeyGuard = { findPastedKey };
+function guardPastedKey() {
+  const found = findPastedKey(els.prompt.value);
+  if (!found) { els.keyWarning.hidden = true; return false; }
+  els.keyWarning.hidden = false;
+  setStatus("Task not sent: it contains what looks like an API key.", true);
+  els.keyWarningMove.focus();
+  return true;
+}
+els.keyWarningMove.addEventListener("click", () => {
+  const found = findPastedKey(els.prompt.value);
+  if (found) {
+    els.byokKey.value = found;
+    els.prompt.value = els.prompt.value.replace(found, "").trim();
+  }
+  els.keyWarning.hidden = true;
+  const advanced = document.querySelector("details.advanced");
+  if (advanced) advanced.open = true;
+  els.byokKey.focus();
+  setStatus("Key moved to the API key field. It is sent per request only, never stored.", false);
+});
+els.keyWarningRemove.addEventListener("click", () => {
+  const found = findPastedKey(els.prompt.value);
+  if (found) els.prompt.value = els.prompt.value.replace(found, "").trim();
+  els.keyWarning.hidden = true;
+  els.prompt.focus();
+  setStatus("Key removed from the task. Nothing was sent.", false);
+});
+els.prompt.addEventListener("input", () => {
+  if (!findPastedKey(els.prompt.value)) els.keyWarning.hidden = true;
+});
+els.byokClear.addEventListener("click", () => {
+  els.byokKey.value = "";
+  els.byokKey.focus();
+  setStatus("API key cleared.", false);
+});
+
+// Weak-network support: draft autosave + offline queue, device-local
+// only. The API key is never saved in either. Tasks queue only when
+// offline BEFORE sending, so a queued retry cannot double-spend; a
+// connection lost mid-request keeps the draft and says so instead.
+const DRAFT_KEY = "sahbi-ai-draft-v1";
+const QUEUE_KEY = "sahbi-ai-queue-v1";
+function loadQueue() {
+  try {
+    const list = JSON.parse(localStorage.getItem(QUEUE_KEY) || "[]");
+    return Array.isArray(list) ? list.filter((e) => e && e.prompt) : [];
+  } catch { return []; }
+}
+function saveQueue(list) {
+  try { localStorage.setItem(QUEUE_KEY, JSON.stringify(list.slice(0, 5))); } catch {}
+}
+function queueTask(list, entry) {
+  const rest = list.filter((e) => !(e.agent === entry.agent && e.prompt === entry.prompt));
+  return [...rest, entry].slice(-5);
+}
+window.SahbiQueue = { queueTask };
+function renderQueue() {
+  const list = loadQueue();
+  els.queueBanner.hidden = list.length === 0;
+  if (list.length) els.queueCount.textContent = String(list.length);
+}
+function saveDraft() {
+  try {
+    const text = els.prompt.value;
+    if (!text.trim() || findPastedKey(text)) localStorage.removeItem(DRAFT_KEY);
+    else localStorage.setItem(DRAFT_KEY, JSON.stringify({ prompt: text, agent: selectedAgent }));
+  } catch {}
+}
+function clearDraft() {
+  try { localStorage.removeItem(DRAFT_KEY); } catch {}
+}
+els.prompt.addEventListener("input", saveDraft);
+els.queueClear.addEventListener("click", () => {
+  saveQueue([]);
+  renderQueue();
+  setStatus("Queue cleared. Nothing was sent.", false);
+});
+els.queueSend.addEventListener("click", async () => {
+  const list = loadQueue();
+  if (!list.length) { renderQueue(); return; }
+  if (navigator.onLine === false) {
+    setStatus("Still offline. Your task stays in the queue on this device.", true);
+    return;
+  }
+  const [next, ...rest] = list;
+  saveQueue(rest);
+  renderQueue();
+  selectAgent(next.agent);
+  els.prompt.value = next.prompt;
+  if (next.provider) els.provider.value = next.provider;
+  if (next.model) els.model.value = next.model;
+  await runAgent();
+});
+window.addEventListener("online", () => {
+  if (loadQueue().length) {
+    renderQueue();
+    setStatus("Connection is back. Tap Send now to run the queued task.", false);
+  }
+});
+window.addEventListener("offline", () => {
+  setStatus("You are offline. Your draft is saved on this device.", true);
+});
+(function restoreDraftAndQueue() {
+  renderQueue();
+  try {
+    const draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null");
+    if (draft && draft.prompt && !els.prompt.value) {
+      els.prompt.value = draft.prompt;
+      if (draft.agent) selectAgent(draft.agent);
+      setStatus("Draft restored from this device.", false);
+    }
+  } catch {}
+})();
+
 async function runAgent() {
   const prompt = els.prompt.value.trim();
   if (!prompt) {
     setStatus("Write a task first.", true);
     els.prompt.focus();
+    return;
+  }
+
+  if (guardPastedKey()) return;
+
+  if (navigator.onLine === false) {
+    const entry = {
+      agent: selectedAgent,
+      prompt,
+      provider: els.provider.value || "",
+      model: els.model.value.trim() || "",
+      queuedAt: new Date().toISOString(),
+    };
+    saveQueue(queueTask(loadQueue(), entry));
+    renderQueue();
+    setStatus("You are offline. Task queued on this device — nothing was sent or charged.", true);
     return;
   }
 
@@ -1061,10 +1227,15 @@ async function runAgent() {
     task.result = data.result || "";
     task.provider = data.provider || null;
     task.model = data.model || null;
+clearDraft();
 setStatus("Done ✓", false);
   } catch (err) {
     task.status = "failed";
     task.error = err.message || "Something went wrong.";
+    if (err instanceof TypeError) {
+      saveDraft();
+      task.error = "Connection lost during the request. Your draft is saved on this device. The task may or may not have reached the server, so check your history/quota before retrying.";
+    }
     setStatus(task.error, true);
   } finally {
     addToHistory(task);
@@ -1428,9 +1599,172 @@ els.prompt.addEventListener("keydown", (event) => {
   if ((event.ctrlKey || event.metaKey) && event.key === "Enter") runAgent();
 });
 
+// Encrypted portable backup: device-local data only, encrypted in the
+// browser with the user's password (PBKDF2-SHA256 600k + AES-256-GCM).
+// The password and the plain data never leave the device; API keys and
+// secret-named fields are excluded. Lost password = unrecoverable.
+const BACKUP_KEYS = [
+  "sahbi-ai-history-v1", "sahbi-ai-memory-v1", "sahbi-ai-draft-v1",
+  "sahbi-ai-queue-v1", "sahbi-ai-theme", "sahbi-ui-lang",
+  "sahbi-include-google", "sahbi-coding-project-v1",
+  "sahbi-rag-documents-v1", "sahbi-mcp-servers-v1", "sahbi-inbox-seen",
+];
+function stripBackupSecrets(value) {
+  if (Array.isArray(value)) return value.map(stripBackupSecrets);
+  if (value && typeof value === "object") {
+    const out = {};
+    for (const [key, item] of Object.entries(value)) {
+      if (/api[-_]?key|token|secret|password/i.test(key)) continue;
+      out[key] = stripBackupSecrets(item);
+    }
+    return out;
+  }
+  return value;
+}
+function collectBackupData(storage) {
+  const data = {};
+  for (const key of BACKUP_KEYS) {
+    const raw = storage.getItem(key);
+    if (raw == null) continue;
+    try { data[key] = stripBackupSecrets(JSON.parse(raw)); }
+    catch { data[key] = raw; }
+  }
+  return data;
+}
+function bytesToB64(bytes) {
+  let text = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(text);
+}
+function b64ToBytes(text) {
+  const raw = atob(text);
+  const bytes = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+  return bytes;
+}
+async function backupKey(password, salt, iterations) {
+  const material = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey(
+    { name: "PBKDF2", hash: "SHA-256", salt, iterations },
+    material, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+async function encryptBackup(password, data) {
+  const iterations = 600000;
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await backupKey(password, salt, iterations);
+  const plain = new TextEncoder().encode(JSON.stringify(data));
+  const cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, plain);
+  return {
+    app: "sahbi-ai", type: "encrypted-backup", version: 1,
+    kdf: "PBKDF2-SHA256", iterations,
+    salt: bytesToB64(salt), iv: bytesToB64(iv),
+    data: bytesToB64(new Uint8Array(cipher)),
+    createdAt: new Date().toISOString(),
+  };
+}
+async function decryptBackup(password, file) {
+  if (!file || file.app !== "sahbi-ai" || file.type !== "encrypted-backup" || file.version !== 1) {
+    throw new Error("not-a-backup");
+  }
+  const key = await backupKey(password, b64ToBytes(file.salt), file.iterations);
+  const plain = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: b64ToBytes(file.iv) }, key, b64ToBytes(file.data));
+  const data = JSON.parse(new TextDecoder().decode(plain));
+  const clean = {};
+  for (const key of BACKUP_KEYS) {
+    if (Object.hasOwn(data, key)) clean[key] = stripBackupSecrets(data[key]);
+  }
+  return clean;
+}
+window.SahbiBackup = { BACKUP_KEYS, collectBackupData, stripBackupSecrets, encryptBackup, decryptBackup };
+function setBackupStatus(message, isError) {
+  els.backupStatus.textContent = message || "";
+  els.backupStatus.classList.toggle("error", Boolean(isError));
+}
+els.backupExport.addEventListener("click", async () => {
+  const password = els.backupPassword.value;
+  if (password.length < 10) {
+    setBackupStatus("Backup password must be at least 10 characters.", true);
+    els.backupPassword.focus();
+    return;
+  }
+  try {
+    const file = await encryptBackup(password, collectBackupData(localStorage));
+    const blob = new Blob([JSON.stringify(file, null, 2)], { type: "application/json" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "sahbi-ai-backup-" + new Date().toISOString().slice(0, 10) + ".json";
+    link.click();
+    URL.revokeObjectURL(link.href);
+    els.backupPassword.value = "";
+    setBackupStatus("Encrypted backup downloaded. Keep the password safe — without it the file cannot be opened.", false);
+  } catch {
+    setBackupStatus("Could not create the backup on this device.", true);
+  }
+});
+els.backupImport.addEventListener("click", () => els.backupFile.click());
+els.backupFile.addEventListener("change", async () => {
+  const chosen = els.backupFile.files && els.backupFile.files[0];
+  els.backupFile.value = "";
+  if (!chosen) return;
+  const password = els.backupPassword.value;
+  if (!password) {
+    setBackupStatus("Enter the backup password first, then choose the file.", true);
+    els.backupPassword.focus();
+    return;
+  }
+  try {
+    const data = await decryptBackup(password, JSON.parse(await chosen.text()));
+    if (!window.confirm("Restore this backup? It replaces the data saved on this device.")) return;
+    for (const [key, value] of Object.entries(data)) {
+      localStorage.setItem(key, typeof value === "string" ? value : JSON.stringify(value));
+    }
+    els.backupPassword.value = "";
+    setBackupStatus("Backup restored. Reloading…", false);
+    window.location.reload();
+  } catch {
+    setBackupStatus("Could not open this backup. Wrong password or damaged file — nothing was changed.", true);
+  }
+});
+
 els.copyResult.addEventListener("click", () =>
   copyText(currentTask ? currentTask.result || currentTask.error || "" : "", els.copyResult)
 );
+
+// "Simplify in Darija": one explicit tap = one new Chat task that
+// re-explains the current result (or error) in simple Algerian Darija.
+// Nothing runs until the user taps; the key guard still applies.
+function buildSimplifyPrompt(task) {
+  const isError = !(task && (task.result || "").trim()) && Boolean(task && (task.error || "").trim());
+  const source = String((task && (isError ? task.error : task.result)) || "").trim();
+  if (!source) return "";
+  const head = isError
+    ? "اشرحلي هذا الخطأ بالدارجة الجزائرية البسيطة: واش صرا، علاش صرا، وواش ندير بالضبط خطوة بخطوة باش نصلحو:\n\n"
+    : "بسّطلي النص هذا بالدارجة الجزائرية البسيطة، كيما تشرح لصاحبك: فكرة وحدة في كل مرة، مثال واحد من الحياة اليومية، وفي الأخير ملخص في سطرين. ما تزيد حتى معلومة جديدة وما تبدلش المعنى:\n\n";
+  const room = 7800 - head.length;
+  const body = source.length > room ? source.slice(0, room) + "\n(النص مقصوص هنا)" : source;
+  return head + body;
+}
+window.SahbiSimplify = { buildSimplifyPrompt };
+els.simplifyDarija.addEventListener("click", async () => {
+  const prompt = buildSimplifyPrompt(currentTask);
+  if (!prompt) {
+    setStatus("Open a result first.", true);
+    return;
+  }
+  selectAgent("chat");
+  els.prompt.value = prompt;
+  els.simplifyDarija.disabled = true;
+  try {
+    await runAgent();
+  } finally {
+    els.simplifyDarija.disabled = false;
+  }
+});
 els.sendWebhook.addEventListener("click", sendToWebhook);
 els.closeResult.addEventListener("click", () => {
   els.resultPanel.hidden = true;
