@@ -127,7 +127,7 @@ ok("production with a >=32-char secret encrypts; short old secret ignored", () =
     createJsonStore({ dataFile: df, fallbackFile: path.join(dir2, "fb.json"), keyring: newRing }).load();
     const q = fs.readFileSync(`${df}.corrupt-2026-01-01`, "utf8");
     assert.ok(isEncryptedStorePayload(q) && !q.includes(EMAIL));
-    fs.rmSync(dir2, { recursive: true, force: true });
+    fs.rmSync(dir2, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
   store.load().users.push({ id: "u2", email: "second@example.com" });
   store.save();
@@ -137,7 +137,7 @@ ok("production with a >=32-char secret encrypts; short old secret ignored", () =
     const bak = fs.readFileSync(`${dataFile}.bak`, "utf8");
     assert.ok(isEncryptedStorePayload(bak) && !bak.includes(EMAIL), ".bak rotation stays encrypted");
   });
-  fs.rmSync(dir, { recursive: true, force: true });
+  fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 }
 {
   // Tamper: fail closed, file untouched, no quarantine-and-empty.
@@ -164,7 +164,7 @@ ok("production with a >=32-char secret encrypts; short old secret ignored", () =
   });
   const noKey = createJsonStore({ dataFile, fallbackFile, keyring: null });
   throwsDecrypt(() => noKey.load(), "JSON: encrypted store with no secret fails closed (dev downgrade refused)");
-  fs.rmSync(dir, { recursive: true, force: true });
+  fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 }
 {
   // Rotation: old-key store loads with SESSION_SECRET_OLD, re-encrypts
@@ -182,7 +182,7 @@ ok("production with a >=32-char secret encrypts; short old secret ignored", () =
     const again = createJsonStore({ dataFile, fallbackFile, keyring: newRing });
     assert.strictEqual(again.load().users[0].email, EMAIL);
   });
-  fs.rmSync(dir, { recursive: true, force: true });
+  fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 }
 {
   // Dev plaintext mode still works end to end.
@@ -195,7 +195,7 @@ ok("production with a >=32-char secret encrypts; short old secret ignored", () =
     assert.strictEqual(JSON.parse(fs.readFileSync(dataFile, "utf8")).users[0].email, EMAIL);
     assert.strictEqual(store.status().encrypted, false);
   });
-  fs.rmSync(dir, { recursive: true, force: true });
+  fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 }
 
 // --- SQLite adapter -------------------------------------------------------
@@ -242,7 +242,7 @@ if (!sqliteAvailable) {
         assert.ok(!bytes.includes(Buffer.from(EMAIL)) && !bytes.includes(Buffer.from(NOTE)), f);
       }
     });
-    fs.rmSync(dir, { recursive: true, force: true });
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
   {
     // Legacy plaintext row migrates; WAL/db purged of plaintext.
@@ -264,7 +264,7 @@ if (!sqliteAvailable) {
         assert.ok(!bytes.includes(Buffer.from(EMAIL)) && !bytes.includes(Buffer.from(NOTE)), f);
       }
     });
-    fs.rmSync(dir, { recursive: true, force: true });
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
   {
     // Tamper + rotation on the row.
@@ -292,7 +292,7 @@ if (!sqliteAvailable) {
     ok("SQLite: tampered row left untouched (no empty store written over it)", () => {
       assert.strictEqual(readRow(dbFile), tampered);
     });
-    fs.rmSync(dir, { recursive: true, force: true });
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 }
 
@@ -408,7 +408,7 @@ async function main() {
     assert.ok(/required in production/.test(stderr), stderr);
   });
 
-  fs.rmSync(dir, { recursive: true, force: true });
+  fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   console.log(`\nstore-encryption: ${passed} assertions passed`);
 }
 main().catch((err) => { console.error(err); process.exit(1); });

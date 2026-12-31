@@ -160,7 +160,7 @@ function listen(s) { return new Promise((r) => s.listen(0, "127.0.0.1", () => r(
     ok("reset-request works when off", r.status === 200 && r.json.ok === true);
   } finally {
     off.child.kill();
-    fs.rmSync(off.tmp, { recursive: true, force: true });
+    fs.rmSync(off.tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     mock.close();
   }
 

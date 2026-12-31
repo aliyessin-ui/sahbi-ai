@@ -76,7 +76,7 @@ async function main() {
       ok(r.status === 200 && /If that email has an account/.test(r.json.message), "reset response generic for unknown email (no enumeration)");
       r = await s.client.req("/api/health");
       ok(r.json.email.lastFailure.kind === "reset", "health last failure updated to reset");
-    } finally { s.child.kill(); fs.rmSync(s.tmp, { recursive: true, force: true }); }
+    } finally { s.child.kill(); fs.rmSync(s.tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); }
 
     // 2) Partial config: only RESEND_API_KEY.
     s = await scenario(3522, { RESEND_API_KEY: "test-key" });
@@ -89,14 +89,14 @@ async function main() {
       ok(r.status === 201 && r.json.emailVerification === "not-required", "register works under partial config");
       r = await s.client.req("/api/me");
       ok(r.json.authenticated === true, "partial config does not lock user out");
-    } finally { s.child.kill(); fs.rmSync(s.tmp, { recursive: true, force: true }); }
+    } finally { s.child.kill(); fs.rmSync(s.tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); }
 
     // 3) Partial config: only EMAIL_FROM.
     s = await scenario(3523, { EMAIL_FROM: "Sahbi <noreply@example.test>" });
     try {
       const r = await s.client.req("/api/health");
       ok(r.json.email.misconfigured === true && r.json.email.missing.includes("RESEND_API_KEY"), "health: from-only misconfigured, names RESEND_API_KEY");
-    } finally { s.child.kill(); fs.rmSync(s.tmp, { recursive: true, force: true }); }
+    } finally { s.child.kill(); fs.rmSync(s.tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); }
   } finally { mock.close(); }
   console.log(`\n${passed} assertions passed`);
 }
