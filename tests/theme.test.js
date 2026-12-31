@@ -16,7 +16,7 @@ ok(css.includes("body::before")&&css.includes(".fennec"),"zellige + fennec kept"
 ok(!/box-shadow:(?!none)/.test(css.split("fennec1: homepage")[1]||""),"fennec1 layer flat, no shadows");
 ok(css.includes("--exact-bg:#0a2a1f")&&css.includes("--exact-bg:#eaf7ef"),"dark #0A2A1F / light #EAF7EF");
 
-ok(html.includes('<p class="tagline-ar" dir="rtl" lang="ar"><span>صاحبك الذكي يساعدك،</span><span>في تلفونك.</span></p>'),"Arabic tagline RTL two lines correct order");
+ok(html.includes('<p class="tagline-ar" dir="rtl" lang="ar"><span>صاحبك الذكي، جاهز يساعدك</span></p>'),"Arabic tagline RTL approved wording");
 ok(css.includes(".tagline-ar{direction:rtl;text-align:right"),"tagline rtl right-aligned in left block");
 ok(css.includes(".bottom-nav{background:var(--exact-surface);opacity:1"),"bottom nav opaque solid");
 ok(css.includes("body{padding-bottom:calc(128px"),"page bottom padding clears nav");
