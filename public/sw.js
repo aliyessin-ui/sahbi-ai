@@ -4,7 +4,7 @@
 // SINGLE VERSION SOURCE: bump SHELL_VERSION here on any shell change;
 // the cache name is derived from it and nothing else hard-codes a
 // version (pwa.js deliberately does not duplicate it).
-const SHELL_VERSION = "v13";
+const SHELL_VERSION = "v14";
 const CACHE_NAME = `sahbi-shell-${SHELL_VERSION}`;
 const SHELL = ["/", "/index.html", "/styles.css", "/app.js", "/tools.js", "/passkeys.js", "/files.js", "/rag.js", "/mcp.js", "/openui.js", "/coding.js", "/google.js", "/captcha.js", "/pwa.js", "/i18n.js",
   "/theme-init.js", "/manifest.webmanifest", "/offline.html",

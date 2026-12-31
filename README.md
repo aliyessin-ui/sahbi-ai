@@ -67,14 +67,14 @@ Answer in English, Arabic, or Darija — all welcome:
   write in any language or dialect and Sahbi answers in the same language —
   no language selector. Quality depends on the model you choose.
 - Free accounts with persistent storage, header avatar when signed in
-- Multi-provider AI: Poe, OpenAI, OpenRouter, Groq, DeepSeek, local Ollama /
-  Magnitude / Strata (opt-in by model env var), or any custom OpenAI-compatible endpoint — server env keys or visitor BYOK
+- Multi-provider AI: Poe, OpenAI, OpenRouter, Groq, DeepSeek, Ollama Cloud
+  (Bearer key), local Ollama / Magnitude / Strata (opt-in by model env var), or any custom OpenAI-compatible endpoint — server env keys or visitor BYOK
   (request-only, never stored, logged, or returned)
 - Web search for Research (Tavily / Brave) with numbered sources
 - Chat with your documents (RAG): on-device BM25 keyword search over your
   own files, cited answers, documents never leave the browser except the
   matching excerpts sent with your question
-- MCP connectors: add your own MCP server (Streamable HTTP), list its tools and run calls yourself after a confirmation — agents never call them autonomously. Fill presets for self-hosted Hindsight, MCP Toolbox, Freefall and LangBot (see `docs/EXTERNAL-TOOLS.md`)
+- MCP connectors: add your own MCP server (Streamable HTTP), list its tools and run calls yourself after a confirmation — agents never call them autonomously. Fill presets for self-hosted Hindsight, MCP Toolbox, Freefall, LangBot and RAGFlow, plus Dify, ComfyUI Cloud and your own n8n (see `docs/EXTERNAL-TOOLS.md`)
 - Tools: GitHub read-only lookup, RSS/Atom reader (SSRF-guarded),
 - Task history in the browser, search/filter, copy/delete
 - Zero dependencies: Node.js 22+ built-ins only
@@ -397,11 +397,16 @@ Honest limits:
 ## External tools
 
 Optional, self-hosted, nothing bundled: local **Magnitude** / **Strata**
-provider presets (`MAGNITUDE_MODEL` / `STRATA_MODEL`, Ollama-style
-opt-in), MCP fill presets for **Hindsight**, **MCP Toolbox**,
-**Freefall** and **LangBot**, Sahbi's own allowlist `sahbi-ui` visual
-cards (OpenUI pattern only), and why **Orca** and the wandb OpenUI app
-are not integrated. Exact setup steps and safety warnings:
+and **Ollama** provider presets (`MAGNITUDE_MODEL` / `STRATA_MODEL` /
+`OLLAMA_MODEL`, opt-in by model env var), **Ollama Cloud**
+(`OLLAMA_CLOUD_API_KEY`, Bearer key, separate from local Ollama), MCP
+fill presets for **Hindsight**, **MCP Toolbox**, **Freefall**,
+**LangBot**, **Dify**, **ComfyUI** Cloud, **n8n** (your own instance)
+and **RAGFlow**, optional operator-only **Langfuse** tracing (off by
+default, metadata only — never prompt/completion content), Sahbi's own
+allowlist `sahbi-ui` visual cards (OpenUI pattern only), and why
+**Orca**, **OpenHands** and the wandb OpenUI app are dev-only or not
+integrated. Exact setup steps and safety warnings:
 [`docs/EXTERNAL-TOOLS.md`](docs/EXTERNAL-TOOLS.md).
 
 ## Files
