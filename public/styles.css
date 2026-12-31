@@ -1117,3 +1117,85 @@ html[data-theme="light"] .bottom-nav{background:#FFFFFF}
 .sahbi-ui-stat-value{font-size:var(--ds-font-lg);overflow-wrap:anywhere}
 .sahbi-ui-list{margin:0;padding-inline-start:1.2em;display:grid;gap:var(--ds-space-1);overflow-wrap:anywhere}
 .sahbi-ui-link{color:var(--accent-2);font-weight:700;overflow-wrap:anywhere}
+/* ===== Algerian ivory identity (approved 2026-12-31) =====
+   Warm ivory, night-blue sidebar, zellige turquoise, copper details.
+   Design layer only: no function, link or setting changed. */
+:root{
+  --ds-color-primary:#168C86;--ds-color-accent:#C9824A;--ds-color-accent-2:#35C7BE;
+  --ds-color-on-primary:#ffffff;--accent:#168C86;--accent-2:#C9824A;
+  --exact-accent:#168C86;--exact-primary:#168C86;
+}
+html[data-theme="light"]{
+  --ds-color-bg:#F7F3E8;--ds-color-bg-2:#FFFDF6;
+  --ds-color-surface:rgba(255,253,246,.88);--ds-color-surface-2:#FFFDF6;
+  --ds-color-border:rgba(23,50,77,.16);--ds-color-text:#17324D;
+  --ds-color-muted:#5d6b74;--bg:#F7F3E8;--panel:#FFFDF6;--panel-2:#FFFDF6;
+  --card:#FFFDF6;--border:rgba(23,50,77,.16);--text:#17324D;--muted:#5d6b74;
+  --exact-bg:#F7F3E8;--exact-surface:#FFFDF6;--exact-card:#FFFDF6;
+  --exact-text:#17324D;--exact-muted:#5d6b74;--exact-border:rgba(23,50,77,.16);
+}
+html[data-theme="light"] body{
+  background:
+    radial-gradient(circle at 92% 4%,rgba(22,140,134,.10),transparent 34%),
+    radial-gradient(circle at 4% 30%,rgba(201,130,74,.10),transparent 36%),
+    linear-gradient(180deg,#F7F3E8,#FBF7EC 55%,#F7F3E8);
+}
+html[data-theme="dark"]{
+  --ds-color-bg:#12283E;--ds-color-bg-2:#17324D;
+  --ds-color-surface:rgba(247,243,232,.06);--ds-color-surface-2:rgba(247,243,232,.09);
+  --ds-color-border:rgba(53,199,190,.28);--ds-color-text:#F7F3E8;
+  --ds-color-muted:#b9c8cf;--bg:#12283E;--text:#F7F3E8;--muted:#b9c8cf;
+  --border:rgba(53,199,190,.28);
+  --exact-bg:#12283E;--exact-surface:#17324D;--exact-card:#17324D;
+  --exact-text:#F7F3E8;--exact-muted:#b9c8cf;--exact-border:rgba(53,199,190,.28);
+}
+html[data-theme="dark"] body{
+  background:
+    radial-gradient(circle at 92% 4%,rgba(22,140,134,.20),transparent 36%),
+    radial-gradient(circle at 4% 30%,rgba(201,130,74,.12),transparent 38%),
+    linear-gradient(180deg,#12283E,#17324D 55%,#12283E);
+}
+/* Night-blue sidebar in both themes, like the approved image */
+.side-drawer,html[data-theme="light"] .side-drawer,html[data-theme="dark"] .side-drawer{
+  background:#17324D;color:#F7F3E8;border-inline-start:1px solid rgba(53,199,190,.35);
+}
+.side-drawer h2,.side-drawer h3,.side-drawer label,.side-drawer .field-label{color:#F7F3E8}
+.side-drawer p,.side-drawer .connector-hint,.side-drawer .muted{color:#b9c8cf}
+/* Hero: warm title, turquoise send/CTA, light zellige corner */
+.hero{position:relative}
+.hero::after{
+  content:"";position:absolute;inset-inline-end:-6px;top:-6px;width:92px;height:92px;
+  pointer-events:none;opacity:.16;
+  background:
+    linear-gradient(45deg,transparent 46%,#168C86 46%,#168C86 54%,transparent 54%),
+    linear-gradient(-45deg,transparent 46%,#168C86 46%,#168C86 54%,transparent 54%);
+  background-size:23px 23px;
+  -webkit-mask-image:radial-gradient(circle at 100% 0,#000 30%,transparent 72%);
+          mask-image:radial-gradient(circle at 100% 0,#000 30%,transparent 72%);
+}
+.tagline-ar{color:#17324D;font-weight:800}
+html[data-theme="dark"] .tagline-ar{color:#F7F3E8}
+.hero-ready{margin:.15rem 0 0;color:var(--muted);font-size:.95rem}
+.primary-link,.run-btn,.send-btn{background:#168C86;color:#fff;border-color:#168C86}
+.primary-link:hover,.run-btn:hover,.send-btn:hover{background:#12736E}
+.badge{color:#12736E;border-color:rgba(22,140,134,.4)}
+html[data-theme="dark"] .badge{color:#35C7BE}
+/* Centre cards: much smaller, alternating pastel tints */
+.agents{grid-template-columns:repeat(4,1fr);gap:6px}
+.agent-card{
+  padding:8px 4px;min-height:0;border-radius:14px;gap:2px;
+  font-size:.78rem;line-height:1.25;
+}
+.agent-card .agent-icon{width:26px;height:26px;font-size:.95rem;margin:0 auto}
+.agent-card .agent-name{font-size:.78rem;font-weight:700}
+.agent-card .agent-sub{font-size:.66rem;opacity:.85}
+.agent-card:nth-child(4n+1){background:rgba(201,130,74,.16)}
+.agent-card:nth-child(4n+2){background:rgba(22,140,134,.14)}
+.agent-card:nth-child(4n+3){background:rgba(201,130,74,.12)}
+.agent-card:nth-child(4n+4){background:rgba(53,199,190,.14)}
+.agent-card.selected{outline:2px solid #168C86;outline-offset:1px}
+@media (max-width:480px){
+  .agents{grid-template-columns:repeat(4,1fr);gap:5px}
+  .agent-card{padding:7px 2px;border-radius:12px}
+  .agent-card .agent-sub{display:none}
+}
