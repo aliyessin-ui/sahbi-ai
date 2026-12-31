@@ -107,7 +107,7 @@ function listen(s) { return new Promise((r) => s.listen(0, "127.0.0.1", () => r(
     r = await req("/api/github-write", { action: "create-issue", confirmed: true, owner: "owner", repo: "repo", title: "Hello", body: "Body", token: "test-token-123" });
     ok("create issue", r.status === 200 && r.json.number === 7);
     const home = await req("/");
-    ok("homepage project UI", home.text.includes('id="proj-tool"') && home.text.includes("coding.js") && home.text.includes('id="gh-token"'));
+    ok("homepage project UI", home.text.includes('id="proj-tool"') && home.text.includes("/lazy.js") && home.text.includes('id="gh-token"'));
     console.log(`\n${passed} assertions passed`);
   } finally {
     child.kill(); mock.close();

@@ -30,6 +30,10 @@ async function main(){
   const demo=new Client(3411);
   let r=await demo.req("/api/health");ok(r.status===200&&r.json.version==="0.7.0"&&r.json.store.writable===true,"health version + store writable");
   r=await demo.req("/");ok(r.text.includes("صاحبك الذكي، جاهز يساعدك")&&r.text.includes("MADE FOR ALGERIA")&&r.text.includes("Ask Sahbi anything...")&&!r.text.includes("plans-list")&&!r.text.includes("Pricing")&&r.text.includes("Try the demo")&&!r.text.includes("Sample preview")&&!r.text.includes("Demo uses your own API key")&&r.text.includes("connectors-list")&&r.text.includes("Connectors")&&!r.text.includes("POE_API_KEY"),"UI tagline/no pricing/compact demo");
+  const asset1=await fetch(demo.base+"/app.js",{headers:{"Accept-Encoding":"gzip"}});
+  const etag=asset1.headers.get("etag"); await asset1.arrayBuffer();
+  const asset2=await fetch(demo.base+"/app.js",{headers:{"Accept-Encoding":"gzip","If-None-Match":etag}});
+  ok(asset1.status===200&&etag&&asset2.status===304,"static cache: ETag revalidation returns 304");
   r=await demo.req("/api/plans");ok(r.status===404,"no plans endpoint");
   r=await demo.req("/api/me");ok(r.json.quota.unlimited===true&&r.json.csrfToken,"unlimited usage and csrf issued");
   const noCsrf=new Client(3411);await noCsrf.req("/api/me");noCsrf.csrf="";r=await noCsrf.req("/api/chat",{method:"POST",body:{agent:"chat",prompt:"hi"}});ok(r.status===403,"CSRF required for chat");

@@ -141,11 +141,11 @@ for (const id of ["rag-tool", "rag-enabled", "rag-file", "rag-paste-name", "rag-
   ok(html.includes(`id="${id}"`), "RAG UI id " + id);
 ok(html.includes("Use my documents") && html.includes("BM25 keyword matching") &&
    html.includes("stay on this device"), "honest limits in UI");
-ok(html.includes("/rag.js"), "rag.js loaded");
+ok(html.includes("/lazy.js") && fs.readFileSync(path.join(__dirname, "..", "public/lazy.js"), "utf8").includes("/rag.js"), "rag.js lazy-loaded");
 const appJs = fs.readFileSync(path.join(__dirname, "..", "public/app.js"), "utf8");
 ok(appJs.includes("SahbiRagContext(prompt, selectedAgent)"), "chat flow sends documentContext");
 const sw = fs.readFileSync(path.join(__dirname, "..", "public/sw.js"), "utf8");
-ok(sw.includes('"/rag.js"') && sw.includes('SHELL_VERSION = "v14"'), "service worker shell includes rag.js, version bumped");
+ok(sw.includes('"/rag.js"') && sw.includes('SHELL_VERSION = "v15"'), "service worker shell includes rag.js, version bumped");
 
 // ---- Server injection via mock provider ----
 function listen(server) { return new Promise((r) => server.listen(0, "127.0.0.1", () => r(server.address().port))); }

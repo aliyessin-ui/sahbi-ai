@@ -41,5 +41,26 @@ const inflate = { raw: async (b) => zlib.inflateRawSync(b), zlib: async (b) => z
   ok("txt extraction", (await F.extractText("a.txt", Buffer.from("hi"), inflate)).text === "hi");
   await assert.rejects(() => F.extractText("a.exe", Buffer.from("x"), inflate), /Unsupported/); passed++; console.log(`ok ${passed} - unsupported type error`);
   await assert.rejects(() => F.extractText("a.pdf", Buffer.from("%PDF-1.4 no streams"), inflate), /No extractable text/); passed++; console.log(`ok ${passed} - scanned pdf honest error`);
+  // Decompression caps: declared-oversize entry rejected before inflate.
+  const bigZip = F.zipWrite([{ name: "word/document.xml", data: Buffer.alloc(1024, 65) }]);
+  const patched = Buffer.from(bigZip);
+  const cenAt = patched.indexOf(Buffer.from([0x50, 0x4b, 0x01, 0x02]));
+  patched.writeUInt32LE(50 * 1024 * 1024, cenAt + 24); // declared uncompressed size
+  await assert.rejects(() => F.zipRead(new Uint8Array(patched), inflate.raw), /too large/);
+  passed++; console.log(`ok ${passed} - zip entry declared-size cap`);
+  // Inflate that returns oversize data is rejected even if header lied small.
+  const deflated = Buffer.from(bigZip);
+  deflated.writeUInt16LE(8, 8); // local header method
+  deflated.writeUInt16LE(8, cenAt + 10); // central header method
+  await assert.rejects(() => F.zipRead(new Uint8Array(deflated), async () => new Uint8Array(F.MAX_ENTRY_BYTES + 1)), /too large/);
+  passed++; console.log(`ok ${passed} - zip inflated-size cap`);
+  // Entry-count cap.
+  const many = F.zipWrite(Array.from({ length: F.MAX_ZIP_ENTRIES + 1 }, (_, i) => ({ name: "f" + i + ".txt", data: Buffer.from("x") })));
+  await assert.rejects(() => F.zipRead(many, inflate.raw), /too many parts/);
+  passed++; console.log(`ok ${passed} - zip entry-count cap`);
+  // Arabic PDF: honest refusal, never a file of "?".
+  assert.throws(() => F.makePdf("سلام عليكم"), /DOCX/);
+  passed++; console.log(`ok ${passed} - arabic pdf refused honestly`);
+  ok("pdf latin punctuation mapped", Buffer.from(F.makePdf("a — b…")).toString("latin1").includes("a - b..."));
   console.log(`\n${passed} assertions passed`);
 })().catch((e) => { console.error(e); process.exit(1); });

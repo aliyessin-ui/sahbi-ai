@@ -178,7 +178,7 @@ const b64url = (s) => Buffer.from(s, "utf8").toString("base64url");
     r = await c.req("/api/account", { action: "export" });
     ok("export strips google tokens", r.status === 200 && !JSON.stringify(r.json).includes("refreshTokenEnc") && !JSON.stringify(r.json).includes("googleAuth"));
     const home = await c.req("/");
-    ok("homepage google panel", home.text.includes('id="google-tool"') && home.text.includes("google.js") && home.text.includes('id="google-connect"'));
+    ok("homepage google panel", home.text.includes('id="google-tool"') && home.text.includes("/lazy.js") && home.text.includes('id="google-connect"'));
     r = await c.req("/api/google/disconnect", {});
     ok("disconnect revokes", r.status === 200 && r.json.connected === false && r.json.revoked === true && seen.some((x) => x.url === "/revoke"));
     r = await c.req("/api/google/action", { action: "gmail-list" });

@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+- Code-review fixes, easiest first: password reset and change-password
+  now apply the same weak/common-password rule as registration;
+  encrypted-backup import validates file size, PBKDF2 iterations and
+  salt/IV lengths before deriving, and restore is all-or-nothing with
+  rollback on storage-full; MFA replacement stays pending until the new
+  secret is confirmed, so abandoning setup never disables active MFA;
+  DOCX/XLSX/PDF reading caps entry count and decompressed bytes
+  (streaming in the browser) against decompression bombs; PDF export
+  refuses Arabic/non-Latin text honestly (use DOCX/TXT) instead of
+  producing "?"; store saves skip decrypt+parse of the previous
+  current-key envelope for .bak rotation and static files are cached
+  (buffer/ETag/gzip by mtime); drawer-only tools (~110 KB) lazy-load on
+  drawer open or browser idle instead of blocking first load
+  (service-worker shell v15).
+
 ## 0.7.0 - 2026-12-31
 
 - Algerian ivory interface identity: warm ivory light mode, night-blue

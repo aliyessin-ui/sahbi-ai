@@ -19,9 +19,9 @@ async function main() {
     let res = await fetch(base + "/");
     ok(res.status === 200 && (res.headers.get("content-security-policy") || "").includes("default-src 'self'"), "homepage 200 + CSP");
     const html = await res.text();
-    ok(html.includes('id="account-controls"') && html.includes('id="engineering-skill"') && html.includes("/tools.js"), "homepage has account controls, skills picker, tools module");
+    ok(html.includes('id="account-controls"') && html.includes('id="engineering-skill"') && html.includes("/lazy.js"), "homepage has account controls, skills picker, tools module");
     ok(!html.includes("data:image/webp"), "fennec not inlined in HTML");
-    for (const asset of ["/app.js", "/tools.js", "/styles.css", "/theme-init.js"]) {
+    for (const asset of ["/app.js", "/lazy.js", "/tools.js", "/files.js", "/styles.css", "/theme-init.js"]) {
       res = await fetch(base + asset);
       ok(res.status === 200 && (await res.text()).length > 100, `${asset} served`);
     }

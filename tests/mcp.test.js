@@ -90,9 +90,9 @@ for (const id of ["mcp-tool", "mcp-name", "mcp-url", "mcp-token", "mcp-remember-
 ok(html.includes("Agents never call MCP tools") && html.includes("Stdio/local-process servers are not supported"),
   "honest limits in UI");
 ok(!/id="mcp-remember-token"[^>]*checked/.test(html), "remember-token checkbox default off");
-ok(html.includes("/mcp.js"), "mcp.js loaded");
+ok(html.includes("/lazy.js") && fs.readFileSync(path.join(__dirname, "..", "public/lazy.js"), "utf8").includes("/mcp.js"), "mcp.js lazy-loaded");
 const sw = fs.readFileSync(path.join(__dirname, "..", "public/sw.js"), "utf8");
-ok(sw.includes('"/mcp.js"') && sw.includes('SHELL_VERSION = "v14"'), "service worker shell includes mcp.js, v14");
+ok(sw.includes('"/mcp.js"') && sw.includes('SHELL_VERSION = "v15"'), "service worker shell includes mcp.js, v15");
 
 // ---- Server proxy vs mock MCP server ----
 function listen(server) { return new Promise((r) => server.listen(0, "127.0.0.1", () => r(server.address().port))); }
