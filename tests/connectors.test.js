@@ -196,8 +196,14 @@ async function main() {
     console.log(`${passed} assertions passed`);
   } finally {
     children.forEach((ch) => ch.kill());
+    // Wait for exit: shutdown flushes deferred counters to the store,
+    // and removing tmp while that write lands races (ENOTEMPTY).
+    await Promise.all(children.map((ch) => new Promise((r) => {
+      if (ch.exitCode !== null) r();
+      else { ch.once("exit", r); setTimeout(r, 3000); }
+    })));
     mock.close();
-    fs.rmSync(tmp, { recursive: true, force: true });
+    fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 }
 main().catch((err) => { console.error(err.message); process.exit(1); });

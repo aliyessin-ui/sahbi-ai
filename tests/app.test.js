@@ -71,6 +71,6 @@ async function main(){
   r=await user2.req("/api/chat",{method:"POST",body:{agent:"chat",prompt:"hello"}});ok(r.status===503&&/No AI provider/.test(r.json.error),"unconfigured provider honest 503");
   r=await byok.req("/api/connectors");ok(r.status===200&&r.json.providers.length===11,"existing connectors endpoint/provider set");
   console.log(`\n${passed} assertions passed`);
- }finally{children.forEach(c=>c.kill());mock.close();fs.rmSync(tmp,{recursive:true,force:true});}
+ }finally{children.forEach(c=>c.kill());mock.close();fs.rmSync(tmp,{recursive:true,force:true,maxRetries:10,retryDelay:100});}
 }
 main().catch(err=>{console.error(err);process.exit(1);});

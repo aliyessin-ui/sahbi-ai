@@ -29,10 +29,10 @@ async function main() {
     res = await fetch(base + "/sw.js");
     const sw = await res.text();
     ok(res.status === 200 && sw.includes("SHELL_VERSION") && sw.includes("/api/") && sw.includes("offline.html"), "service worker served with API bypass + offline fallback");
-    ok(sw.includes('const SHELL_VERSION = "v15"') && sw.includes("sahbi-shell-${SHELL_VERSION}"), "single version source: cache name derived from SHELL_VERSION v15");
+    ok(sw.includes('const SHELL_VERSION = "v16"') && sw.includes("sahbi-shell-${SHELL_VERSION}"), "single version source: cache name derived from SHELL_VERSION v16");
     ok(!/sahbi-shell-v\d/.test(sw), "no hard-coded cache version elsewhere in sw.js");
     ok(sw.includes("isShellNavigation") && sw.includes("res.ok && isShellNavigation"), "navigation caching only caches shell as shell (not legal/404 as home)");
-    ok(sw.includes("SHELL_PATHS.has(url.pathname)"), "only shell assets cached");
+    ok(sw.includes("CACHEABLE_PATHS.has(url.pathname)"), "only shell + language-pack assets cached");
     const installBlock = sw.slice(sw.indexOf('"install"'), sw.indexOf('"activate"'));
     ok(!installBlock.includes("self.skipWaiting"), "install does not skipWaiting (no forced takeover while typing)");
     res = await fetch(base + "/offline.html");
@@ -49,6 +49,6 @@ async function main() {
     ok(html.includes('rel="manifest"') && html.includes("/pwa.js") && html.includes("pwa-notify-optin"), "homepage links manifest + pwa.js + notify opt-in");
     ok(csp.includes("worker-src 'self'") && csp.includes("manifest-src 'self'"), "CSP allows own SW + manifest");
     console.log(`\n${passed} assertions passed`);
-  } finally { child.kill(); fs.rmSync(tmp, { recursive: true, force: true }); }
+  } finally { child.kill(); fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); }
 }
 main().catch((err) => { console.error(err); process.exit(1); });

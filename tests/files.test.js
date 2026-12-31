@@ -58,9 +58,22 @@ const inflate = { raw: async (b) => zlib.inflateRawSync(b), zlib: async (b) => z
   const many = F.zipWrite(Array.from({ length: F.MAX_ZIP_ENTRIES + 1 }, (_, i) => ({ name: "f" + i + ".txt", data: Buffer.from("x") })));
   await assert.rejects(() => F.zipRead(many, inflate.raw), /too many parts/);
   passed++; console.log(`ok ${passed} - zip entry-count cap`);
-  // Arabic PDF: honest refusal, never a file of "?".
+  // Arabic PDF: text path refuses honestly; browser canvas path embeds
+  // rendered pages via makeImagePdf (never a file of "?").
   assert.throws(() => F.makePdf("سلام عليكم"), /DOCX/);
-  passed++; console.log(`ok ${passed} - arabic pdf refused honestly`);
+  passed++; console.log(`ok ${passed} - arabic text-pdf refused honestly`);
+  ok("needsImagePdf detects Arabic", F.needsImagePdf("سلام عليكم") === true && F.needsImagePdf("Hello — world…") === false);
+  const fakeJpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 0xff, 0xd9]);
+  const imgPdf = Buffer.from(F.makeImagePdf([{ jpeg: fakeJpeg, width: 1240, height: 1754 }, { jpeg: fakeJpeg, width: 1240, height: 1754 }]));
+  const imgText = imgPdf.toString("latin1");
+  ok("image pdf structure", imgText.startsWith("%PDF-1.4") && imgText.includes("/DCTDecode") && imgText.includes("/Count 2") && imgText.includes("%%EOF"));
+  // xref offsets point at their objects (byte-accurate with binary data).
+  const xrefAt = Number(imgText.match(/startxref\n(\d+)/)[1]);
+  ok("image pdf xref offset", imgText.slice(xrefAt, xrefAt + 4) === "xref");
+  const firstOffset = Number(imgText.slice(xrefAt).split("\n")[3].slice(0, 10));
+  ok("image pdf object offset", imgText.slice(firstOffset, firstOffset + 7) === "1 0 obj");
+  assert.throws(() => F.makeImagePdf([]), /No pages/);
+  passed++; console.log(`ok ${passed} - image pdf empty rejected`);
   ok("pdf latin punctuation mapped", Buffer.from(F.makePdf("a — b…")).toString("latin1").includes("a - b..."));
   console.log(`\n${passed} assertions passed`);
 })().catch((e) => { console.error(e); process.exit(1); });

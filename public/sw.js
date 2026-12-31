@@ -4,12 +4,14 @@
 // SINGLE VERSION SOURCE: bump SHELL_VERSION here on any shell change;
 // the cache name is derived from it and nothing else hard-codes a
 // version (pwa.js deliberately does not duplicate it).
-const SHELL_VERSION = "v15";
+const SHELL_VERSION = "v16";
 const CACHE_NAME = `sahbi-shell-${SHELL_VERSION}`;
-const SHELL = ["/", "/index.html", "/styles.css", "/app.js", "/lazy.js", "/tools.js", "/passkeys.js", "/files.js", "/rag.js", "/mcp.js", "/openui.js", "/coding.js", "/google.js", "/captcha.js", "/pwa.js", "/i18n.js",
+const SHELL = ["/", "/index.html", "/styles.css", "/app.js", "/lazy.js", "/tools.js", "/passkeys.js", "/files.js", "/rag.js", "/mcp.js", "/openui.js", "/coding.js", "/google.js", "/captcha.js", "/pwa.js", "/i18n-boot.js", "/i18n.js",
   "/theme-init.js", "/manifest.webmanifest", "/offline.html",
   "/icons/icon-192.png", "/icons/icon-512.png", "/icons/icon-maskable-512.png", "/fennec.webp"];
-const SHELL_PATHS = new Set(SHELL);
+// Language packs: cached when actually fetched, never precached —
+// precaching both would undo the per-language split.
+const CACHEABLE_PATHS = new Set([...SHELL, "/i18n-ar.js", "/i18n-dz.js"]);
 function isShellNavigation(pathname) {
   return pathname === "/" || pathname === "/index.html";
 }
@@ -42,7 +44,7 @@ self.addEventListener("fetch", (event) => {
       if (res.ok && isShellNavigation(url.pathname)) {
         const copy = res.clone();
         caches.open(CACHE_NAME).then((c) => c.put("/index.html", copy));
-      } else if (res.ok && SHELL_PATHS.has(url.pathname)) {
+      } else if (res.ok && CACHEABLE_PATHS.has(url.pathname)) {
         const copy = res.clone();
         caches.open(CACHE_NAME).then((c) => c.put(url.pathname, copy));
       }
@@ -58,7 +60,7 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(caches.match(req, { ignoreSearch: true }).then((hit) => {
     const network = fetch(req).then((res) => {
       // Cache shell assets only; arbitrary/404 responses stay uncached.
-      if (res.ok && SHELL_PATHS.has(url.pathname)) {
+      if (res.ok && CACHEABLE_PATHS.has(url.pathname)) {
         const copy = res.clone();
         caches.open(CACHE_NAME).then((c) => c.put(req, copy));
       }

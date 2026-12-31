@@ -4,7 +4,7 @@ const fs = require("fs"), path = require("path"), assert = require("assert");
 const root = path.join(__dirname, "..");
 const html = fs.readFileSync(path.join(root, "public/index.html"), "utf8");
 const app = fs.readFileSync(path.join(root, "public/app.js"), "utf8");
-const i18n = fs.readFileSync(path.join(root, "public/i18n.js"), "utf8");
+const i18n = fs.readFileSync(path.join(root, "public/i18n-dz.js"), "utf8") + fs.readFileSync(path.join(root, "public/i18n-ar.js"), "utf8");
 let n = 0; const ok = (c, m) => { assert(c, m); n++; console.log("ok", n, "-", m); };
 
 const block = app.match(/function queueTask\(list, entry\) \{[\s\S]*?\n\}/);

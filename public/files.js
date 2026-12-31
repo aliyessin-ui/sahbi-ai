@@ -199,6 +199,47 @@ const SahbiFiles = (() => {
       { name: "xl/worksheets/sheet1.xml", data: enc.encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${sheetRows}</sheetData></worksheet>`) },
     ]);
   }
+  // Text Helvetica/WinAnsi cannot render (Arabic and most scripts).
+  // Browser UI renders such text to canvas pages (the browser shapes
+  // Arabic correctly, no bundled font) and embeds them via
+  // makeImagePdf. Trade-off, stated in UI: text is an image, not
+  // selectable/searchable. DOCX/TXT keep real text.
+  function needsImagePdf(text) {
+    const normalized = String(text)
+      .replace(/[\u2013\u2014]/g, "-").replace(/[\u2018\u2019]/g, "'")
+      .replace(/[\u201C\u201D]/g, '"').replace(/\u2026/g, "...").replace(/\u2022/g, "-");
+    return /[^\x00-\xFF]/.test(normalized);
+  }
+  // pages: [{ jpeg: Uint8Array, width, height }] -> A4 PDF bytes.
+  function makeImagePdf(pages) {
+    if (!Array.isArray(pages) || !pages.length) throw new Error("No pages to export.");
+    const chunks = []; let length = 0;
+    const push = (data) => { const b = typeof data === "string" ? enc.encode(data) : data; chunks.push(b); length += b.length; };
+    const offsets = [];
+    const pageIds = pages.map((_, i) => 3 + i * 3);
+    push("%PDF-1.4\n");
+    const obj = (id, body) => { offsets[id] = length; push(`${id} 0 obj\n`); push(body); push("\nendobj\n"); };
+    obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
+    obj(2, `<< /Type /Pages /Kids [${pageIds.map((id) => id + " 0 R").join(" ")}] /Count ${pages.length} >>`);
+    pages.forEach((page, i) => {
+      const pageId = pageIds[i], contentId = pageId + 1, imageId = pageId + 2;
+      obj(pageId, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents ${contentId} 0 R /Resources << /XObject << /Im${i} ${imageId} 0 R >> >> >>`);
+      const content = `q 595 0 0 842 0 0 cm /Im${i} Do Q`;
+      obj(contentId, `<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
+      offsets[imageId] = length;
+      push(`${imageId} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${page.width} /Height ${page.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${page.jpeg.length} >>\nstream\n`);
+      push(page.jpeg);
+      push("\nendstream\nendobj\n");
+    });
+    const xref = length;
+    const count = 3 + pages.length * 3;
+    push(`xref\n0 ${count}\n0000000000 65535 f \n`);
+    for (let id = 1; id < count; id++) push(String(offsets[id]).padStart(10, "0") + " 00000 n \n");
+    push(`trailer\n<< /Size ${count} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+    const out = new Uint8Array(length); let at = 0;
+    for (const c of chunks) { out.set(c, at); at += c.length; }
+    return out;
+  }
   function makePdf(text) {
     // WinAnsi/Helvetica cannot render Arabic (or most scripts): refuse
     // honestly instead of downloading a file full of "?".
@@ -235,7 +276,7 @@ const SahbiFiles = (() => {
     pdf += `trailer\n<< /Size ${objects.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
     return enc.encode(pdf);
   }
-  return { MAX_FILE_BYTES, MAX_TEXT_CHARS, MAX_ZIP_ENTRIES, MAX_ENTRY_BYTES, MAX_TOTAL_INFLATED_BYTES, crc32, zipWrite, zipRead, docxToText, xlsxToText, pdfToText, extractText, makeDocx, makeXlsx, makePdf, textToRows };
+  return { MAX_FILE_BYTES, MAX_TEXT_CHARS, MAX_ZIP_ENTRIES, MAX_ENTRY_BYTES, MAX_TOTAL_INFLATED_BYTES, crc32, zipWrite, zipRead, docxToText, xlsxToText, pdfToText, extractText, makeDocx, makeXlsx, makePdf, needsImagePdf, makeImagePdf, textToRows };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = SahbiFiles;
 // FILES_PURE_END
@@ -321,9 +362,48 @@ if (typeof module !== "undefined" && module.exports) module.exports = SahbiFiles
       say("Transcribed ✓ Check the text — AI can make mistakes.");
     } catch (e) { say("Error: " + e.message); }
   });
+  // Arabic/non-Latin PDF: render pages on canvas (browser shapes the
+  // script) and embed as images. Honest trade-off in the status line:
+  // text is not selectable; DOCX/TXT keep real text.
+  async function exportImagePdf(text, name) {
+    var W = 1240, H = 1754, MARGIN = 90, FONT = 34, LINE = 54;
+    var canvas = document.createElement("canvas"); canvas.width = W; canvas.height = H;
+    var ctx = canvas.getContext("2d");
+    ctx.font = FONT + "px system-ui, sans-serif";
+    var maxWidth = W - MARGIN * 2, lines = [];
+    String(text).split(/\n/).forEach(function (raw) {
+      var words = raw.split(/\s+/).filter(Boolean);
+      if (!words.length) { lines.push(""); return; }
+      var line = "";
+      words.forEach(function (word) {
+        var trial = line ? line + " " + word : word;
+        if (ctx.measureText(trial).width > maxWidth && line) { lines.push(line); line = word; }
+        else line = trial;
+      });
+      if (line) lines.push(line);
+    });
+    var perPage = Math.floor((H - MARGIN * 2) / LINE);
+    if (lines.length > perPage * 50) throw new Error("النص طويل بزاف للـ PDF (50 صفحة max). استعمل DOCX ولا TXT. (Too long for PDF; use DOCX or TXT.)");
+    var pages = [];
+    for (var start = 0; start < lines.length; start += perPage) {
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = "#111111"; ctx.font = FONT + "px system-ui, sans-serif";
+      lines.slice(start, start + perPage).forEach(function (line, i) {
+        var rtl = /[\u0590-\u08FF]/.test(line);
+        ctx.direction = rtl ? "rtl" : "ltr";
+        ctx.textAlign = rtl ? "right" : "left";
+        ctx.fillText(line, rtl ? W - MARGIN : MARGIN, MARGIN + (i + 1) * LINE);
+      });
+      var blob = await new Promise(function (resolve) { canvas.toBlob(resolve, "image/jpeg", 0.85); });
+      if (!blob) throw new Error("Could not render PDF page on this device.");
+      pages.push({ jpeg: new Uint8Array(await blob.arrayBuffer()), width: W, height: H });
+    }
+    download(new Blob([SahbiFiles.makeImagePdf(pages)], { type: "application/pdf" }), name + ".pdf");
+    say("Downloaded .pdf — العربية كصورة، النص ما يتحددش. DOCX/TXT يخليو النص الحقيقي.");
+  }
   // Export buttons (result panel + phone text tool share data-export)
   document.querySelectorAll("[data-sahbi-export]").forEach(function (btn) {
-    btn.addEventListener("click", function () {
+    btn.addEventListener("click", async function () {
       var format = btn.getAttribute("data-sahbi-export");
       var source = btn.getAttribute("data-sahbi-export-source");
       var text = source === "result" ? ($("result-body") ? $("result-body").innerText : "") : ($("phone-text") ? $("phone-text").value : extracted);
@@ -333,6 +413,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = SahbiFiles
         if (format === "md" || format === "txt") download(new Blob([text], { type: "text/plain;charset=utf-8" }), name + "." + format);
         else if (format === "docx") download(new Blob([SahbiFiles.makeDocx(text)], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }), name + ".docx");
         else if (format === "xlsx") download(new Blob([SahbiFiles.makeXlsx(text)], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), name + ".xlsx");
+        else if (format === "pdf" && SahbiFiles.needsImagePdf(text)) { await exportImagePdf(text, name); return; }
         else if (format === "pdf") download(new Blob([SahbiFiles.makePdf(text)], { type: "application/pdf" }), name + ".pdf");
       } catch (e) { say(e.message); return; }
       say("Downloaded ." + format);

@@ -16,6 +16,16 @@
   (buffer/ETag/gzip by mtime); drawer-only tools (~110 KB) lazy-load on
   drawer open or browser idle instead of blocking first load
   (service-worker shell v15).
+- Deferred code-review items, hardest last: UI translations split into
+  per-language packs (Arabic ~71 KB / Darija ~69 KB, identical 837-key
+  sets) — only the active language loads before first paint, English
+  loads no pack, switching lazy-loads once, packs are cached on fetch
+  not precached (shell v16); Arabic/non-Latin PDF export now renders
+  pages on canvas (browser shapes the script, no bundled font) and
+  embeds them as images — text is not selectable, DOCX/TXT keep real
+  text; usage-counter saves coalesce into one deferred store write
+  (crash loses at most 2s of counts, flushed on shutdown) while
+  account/security/session saves stay immediate and durable.
 
 ## 0.7.0 - 2026-12-31
 

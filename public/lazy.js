@@ -7,7 +7,7 @@
    the drawer trigger starts loading before the user reaches a tool. */
 (function () {
   var MODULES = [
-    "/tools.js?v=skills1", "/passkeys.js?v=passkeys1", "/files.js?v=files2",
+    "/tools.js?v=skills1", "/passkeys.js?v=passkeys1", "/files.js?v=files3",
     "/rag.js?v=rag1", "/mcp.js?v=mcp2", "/coding.js?v=coding1", "/google.js?v=google1",
   ];
   var pending = null;

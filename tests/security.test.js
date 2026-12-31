@@ -78,6 +78,6 @@ async function main(){
   ok(Boolean(limited)&&Number(limited.headers.get("retry-after"))>0,"auth rate limit 429 + Retry-After");
 
   console.log(`\n${passed} assertions passed`);
- }finally{child.kill();fs.rmSync(tmp,{recursive:true,force:true});}
+ }finally{child.kill();fs.rmSync(tmp,{recursive:true,force:true,maxRetries:10,retryDelay:100});}
 }
 main().catch(err=>{console.error(err);process.exit(1);});

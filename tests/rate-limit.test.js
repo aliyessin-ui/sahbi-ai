@@ -49,6 +49,6 @@ try {
   ok(rows.length === 1 && rows[0].bucket_id === "auth:ip9",
     `one bounded row per bucket, expired rows cleaned (${rows.length} row left)`);
 } finally {
-  fs.rmSync(dir, { recursive: true, force: true });
+  fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 }
 console.log(`\n${passed} assertions passed`);
