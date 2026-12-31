@@ -1138,7 +1138,7 @@ html[data-theme="light"] body{
   background:
     radial-gradient(circle at 92% 4%,rgba(22,140,134,.10),transparent 34%),
     radial-gradient(circle at 4% 30%,rgba(201,130,74,.10),transparent 36%),
-    linear-gradient(180deg,#F7F3E8,#FBF7EC 55%,#F7F3E8);
+    #F7F3E8;
 }
 html[data-theme="dark"]{
   --ds-color-bg:#12283E;--ds-color-bg-2:#17324D;
@@ -1153,7 +1153,7 @@ html[data-theme="dark"] body{
   background:
     radial-gradient(circle at 92% 4%,rgba(22,140,134,.20),transparent 36%),
     radial-gradient(circle at 4% 30%,rgba(201,130,74,.12),transparent 38%),
-    linear-gradient(180deg,#12283E,#17324D 55%,#12283E);
+    #12283E;
 }
 /* Night-blue sidebar in both themes, like the approved image */
 .side-drawer,html[data-theme="light"] .side-drawer,html[data-theme="dark"] .side-drawer{
@@ -1166,9 +1166,7 @@ html[data-theme="dark"] body{
 .hero::after{
   content:"";position:absolute;inset-inline-end:-6px;top:-6px;width:92px;height:92px;
   pointer-events:none;opacity:.16;
-  background:
-    linear-gradient(45deg,transparent 46%,#168C86 46%,#168C86 54%,transparent 54%),
-    linear-gradient(-45deg,transparent 46%,#168C86 46%,#168C86 54%,transparent 54%);
+  background:transparent;border-top:2px solid rgba(22,140,134,.5);border-inline-end:2px solid rgba(22,140,134,.5);border-start-end-radius:18px;
   background-size:23px 23px;
   -webkit-mask-image:radial-gradient(circle at 100% 0,#000 30%,transparent 72%);
           mask-image:radial-gradient(circle at 100% 0,#000 30%,transparent 72%);

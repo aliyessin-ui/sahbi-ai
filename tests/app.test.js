@@ -29,7 +29,7 @@ async function main(){
   await start(3411,{DEMO_OPERATOR_FUNDED:"true",AI_API_KEY:"dummy-operator",AI_BASE_URL:mockBase+"/v1",AI_MODEL:"mock-model",TAVILY_API_KEY:"dummy-search",TAVILY_BASE_URL:mockBase,GITHUB_API_BASE_URL:mockBase,WEBHOOK_URL:mockBase+"/hook",IMAGE_MODEL:"mock-image",RSS_ALLOW_PRIVATE:"true"});
   const demo=new Client(3411);
   let r=await demo.req("/api/health");ok(r.status===200&&r.json.version==="0.6.0"&&r.json.store.writable===true,"health version + store writable");
-  r=await demo.req("/");ok(r.text.includes("صاحبك الذكي يساعدك")&&r.text.includes("MADE FOR ALGERIA")&&r.text.includes("Ask Sahbi anything...")&&!r.text.includes("plans-list")&&!r.text.includes("Pricing")&&r.text.includes("Try the demo")&&!r.text.includes("Sample preview")&&!r.text.includes("Demo uses your own API key")&&r.text.includes("connectors-list")&&r.text.includes("Connectors")&&!r.text.includes("POE_API_KEY"),"UI tagline/no pricing/compact demo");
+  r=await demo.req("/");ok(r.text.includes("صاحبك الذكي، جاهز يساعدك")&&r.text.includes("MADE FOR ALGERIA")&&r.text.includes("Ask Sahbi anything...")&&!r.text.includes("plans-list")&&!r.text.includes("Pricing")&&r.text.includes("Try the demo")&&!r.text.includes("Sample preview")&&!r.text.includes("Demo uses your own API key")&&r.text.includes("connectors-list")&&r.text.includes("Connectors")&&!r.text.includes("POE_API_KEY"),"UI tagline/no pricing/compact demo");
   r=await demo.req("/api/plans");ok(r.status===404,"no plans endpoint");
   r=await demo.req("/api/me");ok(r.json.quota.unlimited===true&&r.json.csrfToken,"unlimited usage and csrf issued");
   const noCsrf=new Client(3411);await noCsrf.req("/api/me");noCsrf.csrf="";r=await noCsrf.req("/api/chat",{method:"POST",body:{agent:"chat",prompt:"hi"}});ok(r.status===403,"CSRF required for chat");
@@ -65,7 +65,7 @@ async function main(){
   const saved2=fs.existsSync(path.join(tmp,"data-3412.json"))?fs.readFileSync(path.join(tmp,"data-3412.json"),"utf8"):"";ok(!saved2.includes("dummy-byok-secret"),"BYOK key not persisted");
   const user2=new Client(3412);await user2.req("/api/me");await user2.req("/api/auth/register",{method:"POST",body:{email:"b@example.com",password:"correct-horse-456"}});
   r=await user2.req("/api/chat",{method:"POST",body:{agent:"chat",prompt:"hello"}});ok(r.status===503&&/No AI provider/.test(r.json.error),"unconfigured provider honest 503");
-  r=await byok.req("/api/connectors");ok(r.status===200&&r.json.providers.length===10,"existing connectors endpoint/provider set");
+  r=await byok.req("/api/connectors");ok(r.status===200&&r.json.providers.length===11,"existing connectors endpoint/provider set");
   console.log(`\n${passed} assertions passed`);
  }finally{children.forEach(c=>c.kill());mock.close();fs.rmSync(tmp,{recursive:true,force:true});}
 }

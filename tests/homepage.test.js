@@ -15,7 +15,7 @@ ok(html.includes('data-theme-pref="dark"') && html.includes("<span>Dark</span>")
 ok(css.includes(".theme-switch{display:flex;width:100%") && css.includes('.theme-btn[aria-pressed="true"]{background:var(--exact-selected)'), "full-width pill, selected filled");
 ok(html.includes("✦</span> MADE FOR ALGERIA"), "badge MADE FOR ALGERIA");
 ok(html.includes("Your smart sahbi,<br />") && html.includes('class="hero-green">right in<br />your phone.</span>'), "sahbi slogan hero green");
-ok(html.includes("صاحبك الذكي يساعدك،") && html.includes("في تلفونك."), "Arabic slogan");
+ok(html.includes("صاحبك الذكي، جاهز يساعدك"), "Arabic slogan");
 ok(html.includes("Tasks, docs &amp; ideas — done with you, in Arabic and English."), "English subline");
 ok(html.includes('class="fennec fennec-img" src="/fennec.webp"') && html.includes("fennec-arch") && html.includes("zellige-star") && html.includes("sparkle-star"), "sitting fennec + zellige arch/sparkles");
 ok((html.match(/data-scroll-composer/g) || []).length === 2 && html.includes("Try the demo") && html.includes('class="play-btn"'), "Try the demo pill + play circle scroll to composer");
