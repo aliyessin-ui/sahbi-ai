@@ -185,7 +185,7 @@ ok(app.includes('"sahbi-ui"') && app.includes("SahbiOpenUi.parseSpec"), "renderR
 const { AGENT_PROMPTS } = require("../lib/prompts.js");
 ok(AGENT_PROMPTS.chat.includes("sahbi-ui") && AGENT_PROMPTS.coding.includes("sahbi-ui") &&
    AGENT_PROMPTS.chat.includes("Never emit HTML"), "chat+coding prompts carry sahbi-ui rule");
-const i18n = read("public/i18n.js");
+const i18n = read("public/i18n-ar.js") + read("public/i18n-dz.js");
 for (const key of ["Preset (self-hosted tools)", "Choose a preset…", "Fill preset",
                    "Magnitude (local)", "Strata (local)", "Ollama Cloud"]) {
   ok(i18n.includes(`"${key}"`), `i18n has "${key}"`);
@@ -198,7 +198,7 @@ ok(["MAGNITUDE_MODEL", "MAGNITUDE_BASE_URL", "MAGNITUDE_API_KEY",
     "LANGFUSE_SECRET_KEY"].every((v) => envExample.includes(v)),
   ".env.example documents magnitude/strata/ollama-cloud/langfuse vars");
 const sw = read("public/sw.js");
-ok(sw.includes('"/openui.js"') && sw.includes('SHELL_VERSION = "v15"'), "SW shell includes openui.js, v15");
+ok(sw.includes('"/openui.js"') && sw.includes('SHELL_VERSION = "v16"'), "SW shell includes openui.js, v16");
 
 // ---- Docs cover all 15 tools ----
 const docs = read("docs/EXTERNAL-TOOLS.md"), readme = read("README.md"),

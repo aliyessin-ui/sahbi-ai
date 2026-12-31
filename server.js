@@ -132,6 +132,13 @@ function loadStore() {
   return store;
 }
 function saveStore() { storeAdapter.save(); }
+// Usage counters only: coalesced deferred save (crash loses <=2s of
+// counts; quota is informational/unlimited here). Every account,
+// security and session save stays immediate via saveStore().
+function saveStoreDeferred() {
+  if (typeof storeAdapter.saveDeferred === "function") storeAdapter.saveDeferred();
+  else storeAdapter.save();
+}
 try { loadStore(); } catch (err) {
   console.error(`Store: ${err.message}`);
   process.exit(1);
@@ -265,13 +272,13 @@ function actorFor(req,res){
   const demo=demoUsage(req,res);return{kind:"demo",user:null,demo,quota:usageSnapshot(demo.count,demo.count)};
 }
 function reserveTask(actor){
-  if(actor.kind==="user"){const u=usageFor(actor.user);u.dayCount+=1;u.monthCount+=1;saveStore();actor.quota=usageSnapshot(u.dayCount,u.monthCount);}
-  else{actor.demo.store.demoUsage[actor.demo.day][actor.demo.id]+=1;actor.demo.count+=1;saveStore();actor.quota=usageSnapshot(actor.demo.count,actor.demo.count);}
+  if(actor.kind==="user"){const u=usageFor(actor.user);u.dayCount+=1;u.monthCount+=1;saveStoreDeferred();actor.quota=usageSnapshot(u.dayCount,u.monthCount);}
+  else{actor.demo.store.demoUsage[actor.demo.day][actor.demo.id]+=1;actor.demo.count+=1;saveStoreDeferred();actor.quota=usageSnapshot(actor.demo.count,actor.demo.count);}
   return true;
 }
 function refundTask(actor){
-  if(actor.kind==="user"){const u=usageFor(actor.user);u.dayCount=Math.max(0,u.dayCount-1);u.monthCount=Math.max(0,u.monthCount-1);saveStore();actor.quota=usageSnapshot(u.dayCount,u.monthCount);}
-  else{actor.demo.store.demoUsage[actor.demo.day][actor.demo.id]=Math.max(0,actor.demo.count-1);actor.demo.count-=1;saveStore();actor.quota=usageSnapshot(actor.demo.count,actor.demo.count);}
+  if(actor.kind==="user"){const u=usageFor(actor.user);u.dayCount=Math.max(0,u.dayCount-1);u.monthCount=Math.max(0,u.monthCount-1);saveStoreDeferred();actor.quota=usageSnapshot(u.dayCount,u.monthCount);}
+  else{actor.demo.store.demoUsage[actor.demo.day][actor.demo.id]=Math.max(0,actor.demo.count-1);actor.demo.count-=1;saveStoreDeferred();actor.quota=usageSnapshot(actor.demo.count,actor.demo.count);}
 }
 function requireFeature(req,res,feature){
   // Self-hosted open-source edition: every feature is available to everyone.
@@ -3649,6 +3656,7 @@ function shutdown(code = 0) {
   if (shuttingDown) return;
   shuttingDown = true;
   clearInterval(scheduleTimer);
+  try { if (typeof storeAdapter.flushDeferred === "function") storeAdapter.flushDeferred(); } catch {}
   const force = setTimeout(() => process.exit(code), 10000);
   if (force.unref) force.unref();
   server.close(() => process.exit(code));
