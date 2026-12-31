@@ -1,6 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.7.0 - 2026-12-31
+
+- Algerian ivory interface identity: warm ivory light mode, night-blue
+  dark mode and sidebar, zellige turquoise actions, sandy copper
+  details, light zellige in the hero corner, welcome title
+  «صاحبك الذكي، جاهز يساعدك», and smaller one-row task cards.
+  Design layer only — every function, link and setting preserved.
+  Copyright footer line added.
 
 - Encrypted portable backup in the Account panel (guests included):
   device-local data (history, memory, draft, queue, theme/language,

@@ -59,6 +59,15 @@ would help you most.
   `NOTICE.md` reserving the Sahbi AI name/logo from the MIT code
   licence. Zero new dependencies; nothing external is bundled.
 
+- **v0.7.0** — Algerian ivory interface identity (design layer only),
+  external tools second set (Ollama Cloud, Dify, ComfyUI, n8n,
+  RAGFlow presets, Langfuse tracing hook off by default, OpenHands
+  dev-only/docs), and five practical phone-first solutions: ready
+  Darija task templates, API key paste guard, "Simplify in Darija"
+  button, weak-network draft autosave + offline queue, and an
+  encrypted portable backup (PBKDF2-SHA256 + AES-256-GCM, API keys
+  excluded). Zero new dependencies.
+
 ## Path to 1.0.0 (no promised dates)
 
 1.0.0 is a stability promise, not a feature count: a clean install
