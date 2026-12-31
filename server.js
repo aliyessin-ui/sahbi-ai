@@ -414,10 +414,10 @@ async function handlePasswordReset(req, res) {
   let body; try { body = await readJsonBody(req); } catch (err) { sendJson(res, err.status || 400, { error: err.message }); return; }
   const token = String(body.token || "");
   const password = String(body.password || "");
-  if (password.length < 10 || password.length > 200) { sendJson(res, 400, { error: "Password must be at least 10 characters." }); return; }
   const store = loadStore();
   const user = store.users.find((u) => u.passwordReset && u.passwordReset.tokenHash === sha256(token) && u.passwordReset.expiresAt > Date.now());
   if (!user) { sendJson(res, 400, { error: "Reset link is invalid or expired. Request a new one." }); return; }
+  if (passwordProblem(user.email, password)) { sendJson(res, 400, { error: "Password must be at least 10 characters and not a common password or your email address." }); return; }
   user.passwordHash = await hashPassword(password);
   user.emailVerified = true;
   delete user.passwordReset;
@@ -830,6 +830,9 @@ function sendJson(res, status, payload) {
 
 
 let fennecWebpCache = null;
+// Static-file cache: buffer + ETag + gzip computed once per file version
+// (keyed by mtime+size), not on every request. Bounded, small files only.
+const staticCache = new Map();
 function serveStatic(req, res, urlPath) {
   let decoded;
   try { decoded = decodeURIComponent(urlPath); } catch { decoded = ""; }
@@ -876,40 +879,61 @@ function serveStatic(req, res, urlPath) {
       res.end("Not found");
       return;
     }
-    fs.readFile(realPath, (err, data) => {
-      if (err) {
+    fs.stat(realPath, (statErr, stat) => {
+      if (statErr) {
         res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" });
         res.end("Not found");
         return;
       }
-      // Legal pages carry {{OPERATOR_NAME}}/{{SUPPORT_CONTACT}}
-      // placeholders; substitute (HTML-escaped) from env at serve time
-      // so visitors never see raw markers. See lib/legal.js.
-      if (/^legal\/[a-z]+\.html$/.test(relative)) {
-        data = Buffer.from(renderLegalPage(data.toString("utf8")), "utf8");
-      }
-      const etag = `"${crypto.createHash("sha256").update(data).digest("hex").slice(0, 32)}"`;
-      const headers = {
-        "Content-Type": type,
-        "X-Content-Type-Options": "nosniff",
-        "Referrer-Policy": "no-referrer",
-        "Cache-Control": "no-cache, must-revalidate",
-        ETag: etag,
-        Vary: "Accept-Encoding",
+      const send = (entry) => {
+        const headers = {
+          "Content-Type": type,
+          "X-Content-Type-Options": "nosniff",
+          "Referrer-Policy": "no-referrer",
+          "Cache-Control": "no-cache, must-revalidate",
+          ETag: entry.etag,
+          Vary: "Accept-Encoding",
+        };
+        if (String(req.headers["if-none-match"] || "").split(",").map((x) => x.trim()).includes(entry.etag)) {
+          res.writeHead(304, headers);
+          res.end();
+          return;
+        }
+        let body = entry.data;
+        if (entry.gzip && /\bgzip\b/.test(String(req.headers["accept-encoding"] || ""))) {
+          body = entry.gzip;
+          headers["Content-Encoding"] = "gzip";
+        }
+        headers["Content-Length"] = body.length;
+        res.writeHead(200, headers);
+        res.end(req.method === "HEAD" ? undefined : body);
       };
-      if (String(req.headers["if-none-match"] || "").split(",").map((x) => x.trim()).includes(etag)) {
-        res.writeHead(304, headers);
-        res.end();
-        return;
-      }
-      let body = data;
-      if (data.length > 1024 && /^(text\/|application\/(javascript|json)|image\/svg\+xml)/.test(type) && /gzip/.test(String(req.headers["accept-encoding"] || ""))) {
-        body = zlib.gzipSync(data, { level: 6 });
-        headers["Content-Encoding"] = "gzip";
-      }
-      headers["Content-Length"] = body.length;
-      res.writeHead(200, headers);
-      res.end(req.method === "HEAD" ? undefined : body);
+      const cached = staticCache.get(realPath);
+      if (cached && cached.mtimeMs === stat.mtimeMs && cached.size === stat.size) { send(cached); return; }
+      fs.readFile(realPath, (err, data) => {
+        if (err) {
+          res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" });
+          res.end("Not found");
+          return;
+        }
+        // Legal pages carry {{OPERATOR_NAME}}/{{SUPPORT_CONTACT}}
+        // placeholders; substitute (HTML-escaped) from env at serve time
+        // so visitors never see raw markers. See lib/legal.js.
+        if (/^legal\/[a-z]+\.html$/.test(relative)) {
+          data = Buffer.from(renderLegalPage(data.toString("utf8")), "utf8");
+        }
+        const entry = {
+          mtimeMs: stat.mtimeMs, size: stat.size, data,
+          etag: `"${crypto.createHash("sha256").update(data).digest("hex").slice(0, 32)}"`,
+          gzip: data.length > 1024 && /^(text\/|application\/(javascript|json)|image\/svg\+xml)/.test(type)
+            ? zlib.gzipSync(data, { level: 6 }) : null,
+        };
+        if (data.length <= 512 * 1024) {
+          if (staticCache.size >= 64) staticCache.delete(staticCache.keys().next().value);
+          staticCache.set(realPath, entry);
+        }
+        send(entry);
+      });
     });
   });
 }
@@ -2770,13 +2794,14 @@ async function handleSchedules(req, res) {
 
 
 
-function mfaSecretOf(user) {
-  if (!user.mfa || !user.mfa.secretEnc) return null;
+function mfaSecretOf(user, record) {
+  const rec = record || user.mfa;
+  if (!rec || !rec.secretEnc) return null;
   const keyring = secretKeyring();
   if (!keyring) return null;
   try {
-    const decrypted = decryptSecret(keyring, user.mfa.secretEnc, `${user.id}:mfa`);
-    if (decrypted.reencrypted) { user.mfa.secretEnc = decrypted.reencrypted; saveStore(); }
+    const decrypted = decryptSecret(keyring, rec.secretEnc, `${user.id}:mfa`);
+    if (decrypted.reencrypted) { rec.secretEnc = decrypted.reencrypted; saveStore(); }
     return decrypted.plaintext;
   } catch { return null; }
 }
@@ -2817,6 +2842,7 @@ async function handleAccountControls(req, res) {
     const safe = JSON.parse(JSON.stringify(user));
     delete safe.passwordHash;
     delete safe.mfa;
+    delete safe.pendingMfa;
     delete safe.passkeys; // credential public keys/IDs, never exported
     delete safe.emailVerify;
     delete safe.passwordReset;
@@ -2855,21 +2881,26 @@ async function handleAccountControls(req, res) {
     const keyring = secretKeyring();
     if (!keyring) { sendJson(res, 503, { error: "MFA is not available: the server operator must set SESSION_SECRET (at least 32 characters)." }); return; }
     const secret = generateMfaSecret();
-    user.mfa = { enabled: false, secretEnc: encryptSecret(keyring, secret, `${user.id}:mfa`), recoveryHashes: [] };
+    // Pending only: an active MFA stays active until the new secret is
+    // confirmed in mfa-enable. Abandoning setup changes nothing.
+    user.pendingMfa = { secretEnc: encryptSecret(keyring, secret, `${user.id}:mfa`), createdAt: new Date().toISOString() };
     saveStore();
     sendJson(res, 200, { ok: true, secret, otpauthUrl: otpauthUrl(secret, user.email), message: "Add this secret to your authenticator app, then enter a code to enable MFA." });
     return;
   }
   if (action === "mfa-enable") {
-    if (!user.mfa || user.mfa.enabled) { sendJson(res, 400, { error: "Start MFA setup first." }); return; }
-    const secret = mfaSecretOf(user);
+    // Pending setup (current shape) or legacy enabled:false record.
+    const pending = user.pendingMfa && user.pendingMfa.secretEnc ? user.pendingMfa
+      : (user.mfa && !user.mfa.enabled && user.mfa.secretEnc ? user.mfa : null);
+    if (!pending) { sendJson(res, 400, { error: "Start MFA setup first." }); return; }
+    const secret = mfaSecretOf(user, pending);
     const step = secret ? verifyTotpStep(secret, body.code) : null;
     if (step === null) { sendJson(res, 401, { error: "That code did not match. Try again." }); return; }
     if (!secretKeyring()) { sendJson(res, 503, { error: "MFA is not available: the server operator must set SESSION_SECRET (at least 32 characters)." }); return; }
     const recoveryCodes = Array.from({ length: 8 }, () => generateRecoveryCode());
-    user.mfa.enabled = true;
-    user.mfa.lastUsedStep = step;
-    user.mfa.recoveryHashes = recoveryCodes.map((c) => hashRecoveryCode(c, env("SESSION_SECRET")));
+    user.mfa = { enabled: true, secretEnc: pending.secretEnc, lastUsedStep: step,
+      recoveryHashes: recoveryCodes.map((c) => hashRecoveryCode(c, env("SESSION_SECRET"))) };
+    delete user.pendingMfa;
     rotateSession(req, res, user); // privilege change: new session id, other sessions revoked
     sendJson(res, 200, { ok: true, recoveryCodes, mfaRecoveryCodesOutdated: false, message: "MFA enabled. Save these one-time recovery codes somewhere safe." });
     return;
@@ -2891,6 +2922,7 @@ async function handleAccountControls(req, res) {
   if (action === "mfa-disable") {
     if (!user.mfa || !user.mfa.enabled || !verifyMfaCode(user, body.code)) { sendJson(res, 401, { error: "Enter a valid MFA or recovery code to disable MFA." }); return; }
     delete user.mfa;
+    delete user.pendingMfa;
     rotateSession(req, res, user);
     sendJson(res, 200, { ok: true, message: "MFA disabled." });
     return;
@@ -2910,7 +2942,7 @@ async function handleAccountControls(req, res) {
   }
   if (action === "change-password") {
     const next = typeof body.newPassword === "string" ? body.newPassword : "";
-    if (next.length < 10 || next.length > 200) { sendJson(res, 400, { error: "New password must be at least 10 characters." }); return; }
+    if (passwordProblem(user.email, next)) { sendJson(res, 400, { error: "New password must be at least 10 characters and not a common password or your email address." }); return; }
     user.passwordHash = await hashPassword(next);
     rotateSession(req, res, user); // new id for this session, others revoked (as before)
     sendJson(res, 200, { ok: true, message: "Password changed. Other sessions were signed out." });

@@ -60,6 +60,11 @@ async function scenario(label, port, extraEnv, mail, expectSent) {
       ok(sent.every((m) => !m.text.includes("evil.example")), `${label}: forged Host not in mail links`);
       ok(sent[0].text.includes("https://sahbi.example.test/?verify="), `${label}: verify link uses PUBLIC_BASE_URL`);
       ok(sent[1].text.includes("https://sahbi.example.test/?reset="), `${label}: reset link uses PUBLIC_BASE_URL`);
+      const resetToken = new URL(sent[1].text.match(/https:\/\/\S+/)[0]).searchParams.get("reset");
+      const weak = await request(port, "POST", "/api/auth/password-reset", { headers, body: { token: resetToken, password: "password123" } });
+      ok(weak.status === 400, `${label}: reset rejects common password (same rule as register)`);
+      const strong = await request(port, "POST", "/api/auth/password-reset", { headers, body: { token: resetToken, password: "correct-horse-456" } });
+      ok(strong.status === 200, `${label}: reset token still usable after weak-password rejection`);
     }
   } finally { child.kill(); }
 }

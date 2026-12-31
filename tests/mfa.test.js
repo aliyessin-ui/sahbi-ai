@@ -121,6 +121,8 @@ async function main() {
     r = await c.req("/api/account", { action: "mfa-setup", password: pw, code: recovery[1] });
     ok(r.status === 200 && r.json.secret, "mfa-setup while enabled accepted with recovery code");
     const newSecret = r.json.secret;
+    r = await c.req("/api/me");
+    ok(r.json.user && r.json.user.mfaEnabled === true, "active MFA stays enabled while replacement is only pending");
     r = await c.req("/api/account", { action: "mfa-enable", password: pw, code: totpCode(newSecret) });
     ok(r.status === 200 && r.json.recoveryCodes.length === 8, "new MFA enabled after change");
     const recovery2 = r.json.recoveryCodes.slice();

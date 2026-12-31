@@ -14,7 +14,7 @@ const end = app.indexOf("window.SahbiBackup =");
 ok(start > 0 && end > start, "backup module present");
 const sandbox = { window: {} };
 const factory = new Function("window", app.slice(start, end) +
-  "\nreturn { BACKUP_KEYS, collectBackupData, stripBackupSecrets, encryptBackup, decryptBackup };");
+  "\nreturn { BACKUP_KEYS, BACKUP_MAX_FILE_BYTES, collectBackupData, stripBackupSecrets, encryptBackup, decryptBackup, restoreBackupData };");
 const B = factory(sandbox.window);
 
 (async () => {
@@ -43,9 +43,35 @@ const B = factory(sandbox.window);
   await assert.rejects(() => B.decryptBackup("correct horse battery", { app: "other" }));
   ok(true, "foreign file rejected");
 
+  // Import validation: hostile KDF parameters rejected before deriving.
+  await assert.rejects(() => B.decryptBackup("correct horse battery", { ...file, iterations: 2000000000 }));
+  ok(true, "absurd PBKDF2 iterations rejected");
+  await assert.rejects(() => B.decryptBackup("correct horse battery", { ...file, iterations: 1000 }));
+  ok(true, "weak PBKDF2 iterations rejected");
+  await assert.rejects(() => B.decryptBackup("correct horse battery", { ...file, salt: btoa("short") }));
+  ok(true, "wrong salt length rejected");
+  await assert.rejects(() => B.decryptBackup("correct horse battery", { ...file, iv: btoa("short") }));
+  ok(true, "wrong IV length rejected");
+  ok(app.includes("chosen.size > BACKUP_MAX_FILE_BYTES"), "file size capped before reading");
+
+  // Atomic restore: quota failure mid-write rolls everything back.
+  const mem = new Map([["sahbi-ai-theme", "dark"], ["sahbi-ui-lang", "dz"]]);
+  let writes = 0;
+  const flaky = {
+    getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+    setItem: (k, v) => { writes++; if (writes === 2) throw new Error("quota"); mem.set(k, v); },
+    removeItem: (k) => mem.delete(k),
+  };
+  assert.throws(() => B.restoreBackupData(flaky, { "sahbi-ai-theme": "light", "sahbi-ui-lang": "fr", "evil-key": "x" }),
+    (e) => e.rolledBack === true);
+  ok(mem.get("sahbi-ai-theme") === "dark" && mem.get("sahbi-ui-lang") === "dz" && !mem.has("evil-key"),
+    "partial restore rolled back, unknown keys never written");
+  B.restoreBackupData(flaky, { "sahbi-ai-theme": "light" });
+  ok(mem.get("sahbi-ai-theme") === "light", "clean restore writes");
+
   ok(html.includes('id="backup-export"') && html.includes('id="backup-import"') && html.includes('id="backup-password"'), "backup UI present");
   ok(app.includes("password.length < 10"), "minimum backup password enforced");
-  ok(app.indexOf("await decryptBackup") < app.indexOf("localStorage.setItem(key"), "decrypts before writing anything");
+  ok(app.indexOf("await decryptBackup") < app.indexOf("restoreBackupData(localStorage"), "decrypts before writing anything");
   ok(i18n.includes("نسخة مشفرة") && i18n.includes("ما يتحلش"), "Darija strings present");
   ok(privacy.includes("Encrypted backup") && privacy.includes("unrecoverable"), "privacy page honest about backup");
   console.log(n + " encrypted-backup assertions passed");

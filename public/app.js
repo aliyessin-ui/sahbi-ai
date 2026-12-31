@@ -1196,6 +1196,15 @@ async function runAgent() {
   setStatus("Working…", false);
 
   const task = newTask(selectedAgent, prompt);
+  // Documents/Google context live in lazy modules: load them first only
+  // when this run actually needs them, never on the plain chat path.
+  try {
+    const ragRaw = localStorage.getItem("sahbi-rag-documents-v1");
+    const ragOn = ragRaw && JSON.parse(ragRaw).enabled && (JSON.parse(ragRaw).docs || []).length;
+    if ((ragOn || localStorage.getItem("sahbi-include-google") === "1") && window.SahbiLazyLoad) {
+      await window.SahbiLazyLoad();
+    }
+  } catch {}
   try {
     const response = await apiFetch("/api/chat", {
       method: "POST",
@@ -1609,6 +1618,7 @@ const BACKUP_KEYS = [
   "sahbi-include-google", "sahbi-coding-project-v1",
   "sahbi-rag-documents-v1", "sahbi-mcp-servers-v1", "sahbi-inbox-seen",
 ];
+const BACKUP_MAX_FILE_BYTES = 10 * 1024 * 1024;
 function stripBackupSecrets(value) {
   if (Array.isArray(value)) return value.map(stripBackupSecrets);
   if (value && typeof value === "object") {
@@ -1667,12 +1677,19 @@ async function encryptBackup(password, data) {
   };
 }
 async function decryptBackup(password, file) {
-  if (!file || file.app !== "sahbi-ai" || file.type !== "encrypted-backup" || file.version !== 1) {
+  if (!file || file.app !== "sahbi-ai" || file.type !== "encrypted-backup" || file.version !== 1 ||
+      file.kdf !== "PBKDF2-SHA256" ||
+      !Number.isInteger(file.iterations) || file.iterations < 100000 || file.iterations > 2000000 ||
+      typeof file.salt !== "string" || typeof file.iv !== "string" || typeof file.data !== "string" ||
+      file.data.length > BACKUP_MAX_FILE_BYTES) {
     throw new Error("not-a-backup");
   }
-  const key = await backupKey(password, b64ToBytes(file.salt), file.iterations);
-  const plain = await crypto.subtle.decrypt(
-    { name: "AES-GCM", iv: b64ToBytes(file.iv) }, key, b64ToBytes(file.data));
+  const salt = b64ToBytes(file.salt), iv = b64ToBytes(file.iv), cipher = b64ToBytes(file.data);
+  if (salt.length !== 16 || iv.length !== 12 || cipher.length < 16 || cipher.length > BACKUP_MAX_FILE_BYTES) {
+    throw new Error("not-a-backup");
+  }
+  const key = await backupKey(password, salt, file.iterations);
+  const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, cipher);
   const data = JSON.parse(new TextDecoder().decode(plain));
   const clean = {};
   for (const key of BACKUP_KEYS) {
@@ -1680,7 +1697,28 @@ async function decryptBackup(password, file) {
   }
   return clean;
 }
-window.SahbiBackup = { BACKUP_KEYS, collectBackupData, stripBackupSecrets, encryptBackup, decryptBackup };
+// All-or-nothing restore: snapshot every key being replaced first; on a
+// mid-write failure (quota) roll back to the snapshot so the device is
+// never left half-restored.
+function restoreBackupData(storage, data) {
+  const entries = Object.entries(data).filter(([key]) => BACKUP_KEYS.includes(key));
+  const snapshot = entries.map(([key]) => [key, storage.getItem(key)]);
+  try {
+    for (const [key, value] of entries) {
+      storage.setItem(key, typeof value === "string" ? value : JSON.stringify(value));
+    }
+  } catch (err) {
+    let rolledBack = true;
+    for (const [key, old] of snapshot) {
+      try { if (old == null) storage.removeItem(key); else storage.setItem(key, old); }
+      catch { rolledBack = false; }
+    }
+    const failure = new Error(rolledBack ? "restore-failed-rolled-back" : "restore-failed-partial");
+    failure.rolledBack = rolledBack;
+    throw failure;
+  }
+}
+window.SahbiBackup = { BACKUP_KEYS, BACKUP_MAX_FILE_BYTES, collectBackupData, stripBackupSecrets, encryptBackup, decryptBackup, restoreBackupData };
 function setBackupStatus(message, isError) {
   els.backupStatus.textContent = message || "";
   els.backupStatus.classList.toggle("error", Boolean(isError));
@@ -1717,18 +1755,29 @@ els.backupFile.addEventListener("change", async () => {
     els.backupPassword.focus();
     return;
   }
+  if (chosen.size > BACKUP_MAX_FILE_BYTES) {
+    setBackupStatus("This backup file is too large. Nothing was changed.", true);
+    return;
+  }
+  let data;
   try {
-    const data = await decryptBackup(password, JSON.parse(await chosen.text()));
-    if (!window.confirm("Restore this backup? It replaces the data saved on this device.")) return;
-    for (const [key, value] of Object.entries(data)) {
-      localStorage.setItem(key, typeof value === "string" ? value : JSON.stringify(value));
-    }
-    els.backupPassword.value = "";
-    setBackupStatus("Backup restored. Reloading…", false);
-    window.location.reload();
+    data = await decryptBackup(password, JSON.parse(await chosen.text()));
   } catch {
     setBackupStatus("Could not open this backup. Wrong password or damaged file — nothing was changed.", true);
+    return;
   }
+  if (!window.confirm("Restore this backup? It replaces the data saved on this device.")) return;
+  try {
+    restoreBackupData(localStorage, data);
+  } catch (err) {
+    setBackupStatus(err && err.rolledBack
+      ? "Restore failed (device storage full) — your previous data was put back, nothing was changed."
+      : "Restore failed partway and could not be fully undone. Check your saved data before continuing.", true);
+    return;
+  }
+  els.backupPassword.value = "";
+  setBackupStatus("Backup restored. Reloading…", false);
+  window.location.reload();
 });
 
 els.copyResult.addEventListener("click", () =>

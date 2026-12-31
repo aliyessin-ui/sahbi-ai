@@ -7,6 +7,9 @@ const css = fs.readFileSync(path.join(root, "public/styles.css"), "utf8");
 const app = fs.readFileSync(path.join(root, "public/app.js"), "utf8");
 let n = 0; const ok = (c, m) => { assert(c, m); n++; console.log("ok", n, "-", m); };
 
+const lazy = fs.readFileSync(path.join(root, "public/lazy.js"), "utf8");
+ok(html.includes("/lazy.js") && !html.includes('src="/files.js"') && !html.includes('src="/mcp.js"') && !html.includes('src="/coding.js"'), "drawer tools lazy-loaded, not in first-load scripts");
+ok(lazy.includes("drawer-toggle") && lazy.includes("requestIdleCallback") && lazy.includes("/rag.js") && lazy.includes("/google.js"), "lazy loader triggers on drawer + idle, all modules listed");
 ok(html.includes("?v=skills1") && !html.includes("?v=theme1"), "cache-bust skills1 only");
 ok(html.includes('class="brand-logo"') && html.includes('Sahbi <span class="brand-ai">AI</span>'), "geometric logo + Sahbi AI (AI green)");
 ok(html.includes('id="header-account"') && html.includes("bell-dot"), "bell in header");

@@ -7,6 +7,11 @@
 const SahbiFiles = (() => {
   const MAX_FILE_BYTES = 10 * 1024 * 1024;
   const MAX_TEXT_CHARS = 200000;
+  // Decompression-bomb caps: a small DOCX/XLSX/PDF must not expand
+  // without bound in phone memory.
+  const MAX_ZIP_ENTRIES = 512;
+  const MAX_ENTRY_BYTES = 10 * 1024 * 1024;
+  const MAX_TOTAL_INFLATED_BYTES = 20 * 1024 * 1024;
   const crcTable = (() => { const t = new Int32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c; } return t; })();
   function crc32(bytes) { let c = 0xffffffff; for (let i = 0; i < bytes.length; i++) c = crcTable[(c ^ bytes[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
   const enc = new TextEncoder(), dec = new TextDecoder("utf-8", { fatal: false });
@@ -41,19 +46,31 @@ const SahbiFiles = (() => {
     for (let i = bytes.length - 22; i >= 0 && i >= bytes.length - 22 - 65536; i--) if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
     if (eocd < 0) throw new Error("Not a valid ZIP-based file (DOCX/XLSX).");
     const count = view.getUint16(eocd + 10, true); let p = view.getUint32(eocd + 16, true);
+    if (count > MAX_ZIP_ENTRIES) throw new Error("This file has too many parts inside (max " + MAX_ZIP_ENTRIES + ").");
     const files = new Map();
+    let totalInflated = 0;
     for (let n = 0; n < count; n++) {
-      if (view.getUint32(p, true) !== 0x02014b50) break;
+      if (p + 46 > bytes.length || view.getUint32(p, true) !== 0x02014b50) break;
       const method = view.getUint16(p + 10, true), compSize = view.getUint32(p + 20, true);
+      const declaredSize = view.getUint32(p + 24, true);
       const nameLen = view.getUint16(p + 28, true), extraLen = view.getUint16(p + 30, true), commentLen = view.getUint16(p + 32, true);
       const localOff = view.getUint32(p + 42, true);
       const name = dec.decode(bytes.subarray(p + 46, p + 46 + nameLen));
+      if (declaredSize > MAX_ENTRY_BYTES || compSize > MAX_FILE_BYTES) {
+        throw new Error("One part of this file is too large when opened (max 10 MB). الملف كبير بزاف كي يتفتح.");
+      }
+      if (localOff + 30 > bytes.length) throw new Error("Not a valid ZIP-based file (DOCX/XLSX).");
       const lNameLen = view.getUint16(localOff + 26, true), lExtraLen = view.getUint16(localOff + 28, true);
       const dataStart = localOff + 30 + lNameLen + lExtraLen;
       const comp = bytes.subarray(dataStart, dataStart + compSize);
-      if (compSize <= 20 * 1024 * 1024) {
-        if (method === 0) files.set(name, comp.slice());
-        else if (method === 8) files.set(name, await inflateRaw(comp));
+      let data = null;
+      if (method === 0) data = comp.slice();
+      else if (method === 8) data = await inflateRaw(comp, MAX_ENTRY_BYTES);
+      if (data) {
+        if (data.length > MAX_ENTRY_BYTES) throw new Error("One part of this file is too large when opened (max 10 MB). الملف كبير بزاف كي يتفتح.");
+        totalInflated += data.length;
+        if (totalInflated > MAX_TOTAL_INFLATED_BYTES) throw new Error("This file is too large when opened (max 20 MB total). الملف كبير بزاف كي يتفتح.");
+        files.set(name, data);
       }
       p += 46 + nameLen + extraLen + commentLen;
     }
@@ -121,7 +138,11 @@ const SahbiFiles = (() => {
       if (bytes[dataEnd - 1] === 13) dataEnd--;
       const slice = bytes.subarray(dataStart, dataEnd);
       let data;
-      try { data = await inflateZlib(slice); } catch { data = slice; }
+      try { data = await inflateZlib(slice, MAX_ENTRY_BYTES); } catch (e) {
+        if (e && /too large/i.test(e.message || "")) throw e;
+        data = slice;
+      }
+      if (data.length > MAX_ENTRY_BYTES) throw new Error("One part of this PDF is too large when opened (max 10 MB). الملف كبير بزاف كي يتفتح.");
       const content = dec.decode(data);
       pos = eIdx + 9;
       if (!content.includes("Tj") && !content.includes("TJ")) continue;
@@ -179,8 +200,16 @@ const SahbiFiles = (() => {
     ]);
   }
   function makePdf(text) {
+    // WinAnsi/Helvetica cannot render Arabic (or most scripts): refuse
+    // honestly instead of downloading a file full of "?".
+    const normalized = String(text)
+      .replace(/[\u2013\u2014]/g, "-").replace(/[\u2018\u2019]/g, "'")
+      .replace(/[\u201C\u201D]/g, '"').replace(/\u2026/g, "...").replace(/\u2022/g, "-");
+    if (/[^\x00-\xFF]/.test(normalized)) {
+      throw new Error("PDF هنا يدعم الحروف اللاتينية برك — العربية ما تخرجش فيه. استعمل DOCX ولا TXT. (PDF export is Latin-only; use DOCX or TXT for Arabic.)");
+    }
     const lines = [];
-    for (const rawLine of String(text).split(/\n/)) {
+    for (const rawLine of normalized.split(/\n/)) {
       let line = rawLine.replace(/[^\x20-\x7E\xA0-\xFF]/g, "?");
       while (line.length > 95) { let cut = line.lastIndexOf(" ", 95); if (cut < 40) cut = 95; lines.push(line.slice(0, cut)); line = line.slice(cut).trimStart(); }
       lines.push(line);
@@ -206,7 +235,7 @@ const SahbiFiles = (() => {
     pdf += `trailer\n<< /Size ${objects.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
     return enc.encode(pdf);
   }
-  return { MAX_FILE_BYTES, MAX_TEXT_CHARS, crc32, zipWrite, zipRead, docxToText, xlsxToText, pdfToText, extractText, makeDocx, makeXlsx, makePdf, textToRows };
+  return { MAX_FILE_BYTES, MAX_TEXT_CHARS, MAX_ZIP_ENTRIES, MAX_ENTRY_BYTES, MAX_TOTAL_INFLATED_BYTES, crc32, zipWrite, zipRead, docxToText, xlsxToText, pdfToText, extractText, makeDocx, makeXlsx, makePdf, textToRows };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = SahbiFiles;
 // FILES_PURE_END
@@ -220,11 +249,23 @@ if (typeof module !== "undefined" && module.exports) module.exports = SahbiFiles
   var extracted = "", extractedName = "sahbi-file";
   function say(m) { if (status) status.textContent = m; }
   function download(blob, name) { var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000); }
-  async function inflateWith(format, bytes) {
+  async function inflateWith(format, bytes, maxBytes) {
+    var cap = maxBytes || SahbiFiles.MAX_ENTRY_BYTES;
     var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream(format));
-    return new Uint8Array(await new Response(stream).arrayBuffer());
+    var reader = stream.getReader();
+    var chunks = [], total = 0;
+    for (;;) {
+      var part = await reader.read();
+      if (part.done) break;
+      total += part.value.length;
+      if (total > cap) { try { await reader.cancel(); } catch (e) {} throw new Error("This file is too large when opened (max 10 MB per part). الملف كبير بزاف كي يتفتح."); }
+      chunks.push(part.value);
+    }
+    var out = new Uint8Array(total), at = 0;
+    for (var i = 0; i < chunks.length; i++) { out.set(chunks[i], at); at += chunks[i].length; }
+    return out;
   }
-  var inflate = { raw: function (b) { return inflateWith("deflate-raw", b); }, zlib: function (b) { return inflateWith("deflate", b); } };
+  var inflate = { raw: function (b, cap) { return inflateWith("deflate-raw", b, cap); }, zlib: function (b, cap) { return inflateWith("deflate", b, cap); } };
   function showText(text, note) {
     extracted = text;
     out.textContent = "";
@@ -288,11 +329,13 @@ if (typeof module !== "undefined" && module.exports) module.exports = SahbiFiles
       var text = source === "result" ? ($("result-body") ? $("result-body").innerText : "") : ($("phone-text") ? $("phone-text").value : extracted);
       if (!text || !text.trim()) { say("Nothing to export yet."); return; }
       var name = "sahbi-result";
-      if (format === "md" || format === "txt") download(new Blob([text], { type: "text/plain;charset=utf-8" }), name + "." + format);
-      else if (format === "docx") download(new Blob([SahbiFiles.makeDocx(text)], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }), name + ".docx");
-      else if (format === "xlsx") download(new Blob([SahbiFiles.makeXlsx(text)], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), name + ".xlsx");
-      else if (format === "pdf") download(new Blob([SahbiFiles.makePdf(text)], { type: "application/pdf" }), name + ".pdf");
-      say("Downloaded ." + format + (format === "pdf" ? " — PDF is Latin-text best; use DOCX for Arabic." : ""));
+      try {
+        if (format === "md" || format === "txt") download(new Blob([text], { type: "text/plain;charset=utf-8" }), name + "." + format);
+        else if (format === "docx") download(new Blob([SahbiFiles.makeDocx(text)], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }), name + ".docx");
+        else if (format === "xlsx") download(new Blob([SahbiFiles.makeXlsx(text)], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), name + ".xlsx");
+        else if (format === "pdf") download(new Blob([SahbiFiles.makePdf(text)], { type: "application/pdf" }), name + ".pdf");
+      } catch (e) { say(e.message); return; }
+      say("Downloaded ." + format);
     });
   });
 })();

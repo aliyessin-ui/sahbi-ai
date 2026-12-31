@@ -67,6 +67,8 @@ async function main() {
     const other = new Client(port); await other.req("/api/me");
     r = await other.req("/api/auth/login", { email: "sess@example.com", password: pw });
     ok(r.status === 200 && other.cookies.sahbi_session && other.cookies.sahbi_session !== c.cookies.sahbi_session, "second session distinct");
+    r = await c.req("/api/account", { action: "change-password", password: pw, newPassword: "password123" });
+    ok(r.status === 400, "change-password rejects common password (same rule as register)");
     const beforePw = c.cookies.sahbi_session;
     r = await c.req("/api/account", { action: "change-password", password: pw, newPassword: pw2 });
     ok(r.status === 200, "change-password ok");

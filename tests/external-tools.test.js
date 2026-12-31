@@ -198,7 +198,7 @@ ok(["MAGNITUDE_MODEL", "MAGNITUDE_BASE_URL", "MAGNITUDE_API_KEY",
     "LANGFUSE_SECRET_KEY"].every((v) => envExample.includes(v)),
   ".env.example documents magnitude/strata/ollama-cloud/langfuse vars");
 const sw = read("public/sw.js");
-ok(sw.includes('"/openui.js"') && sw.includes('SHELL_VERSION = "v14"'), "SW shell includes openui.js, v14");
+ok(sw.includes('"/openui.js"') && sw.includes('SHELL_VERSION = "v15"'), "SW shell includes openui.js, v15");
 
 // ---- Docs cover all 15 tools ----
 const docs = read("docs/EXTERNAL-TOOLS.md"), readme = read("README.md"),
