@@ -3660,6 +3660,8 @@ function shutdown(code = 0) {
   const force = setTimeout(() => process.exit(code), 10000);
   if (force.unref) force.unref();
   server.close(() => process.exit(code));
+  // Idle keep-alive sockets must not hold shutdown (or the port) open.
+  if (typeof server.closeIdleConnections === "function") server.closeIdleConnections();
 }
 process.on("SIGTERM", () => shutdown(0));
 process.on("SIGINT", () => shutdown(0));
